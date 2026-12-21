@@ -1,0 +1,41 @@
+name: LUMO verification
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check roadmap, history and handoff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_*.py'
+          if [[ -n "$BASE" && ! "$BASE" =~ ^0+$ ]]; then
+            python3 scripts/check_repo.py --base "$BASE"
+          else
+            python3 scripts/check_repo.py
+          fi
+      - name: Build a disposable development APK and run JVM tests
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          export JSON="$RUNNER_TEMP/json.jar"
+          export LUMO_KEY="$RUNNER_TEMP/ci-lumo.p12"
+          curl -fsSL --retry 3 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$JSON"
+          if [[ ! -e "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
+          BUILD_APK=1 bash scripts/verify.sh

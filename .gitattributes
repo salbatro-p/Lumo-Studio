@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.bin binary
+*.pcm binary
+*.jpg binary
+*.png binary
+*.apk binary
+*.glb binary

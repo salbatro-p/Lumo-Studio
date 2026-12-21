@@ -1,0 +1,37 @@
+name: "عطل في LUMO Studio"
+description: "تسجيل عطل قابل للتكرار في إصدار محدد"
+title: "[Bug] "
+body:
+  - type: input
+    id: build
+    attributes:
+      label: "إصدار LUMO والجهاز ونظام Android"
+    validations:
+      required: true
+  - type: input
+    id: scene
+    attributes:
+      label: "الشخصية ونوع التسجيل والمدة والكادر"
+      description: "تجنب أي أسماء أو ملفات خاصة"
+  - type: textarea
+    id: steps
+    attributes:
+      label: "خطوات إعادة العطل"
+      description: "اذكر الزر واللحظة التي ظهر فيها الخطأ وعدد مرات تكراره"
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: "ما وقع وما كنت تنتظره"
+    validations:
+      required: true
+  - type: checkboxes
+    id: impact
+    attributes:
+      label: "الأثر"
+      options:
+        - label: "تجمّد أو إغلاق"
+        - label: "ضياع تعديل"
+        - label: "حركة فم أو توقيت خاطئ"
+        - label: "خلل في التصدير"

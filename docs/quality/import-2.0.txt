@@ -1,0 +1,26 @@
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+-38.14 dB auto gate. 17 gaps. 0 of 693 probes open in pause interiors
+3314 observations, 968 silent, 2150 open, 196 active MBP
+Automatic 693 quiet samples, 2122 mouth-open windows, 10 suggested poses
+Actor swap, persistence, plan exchange, multilingual text, silence and framing passed
+Passed 21740 checks
+ar 26 / 57 non-rest in quiet pads 0
+en 27 / 43 non-rest in quiet pads 0
+tr 23 / 43 non-rest in quiet pads 0
+fr 29 / 36 non-rest in quiet pads 0
+es 33 / 43 non-rest in quiet pads 0
+combined 138 / 222
+Signer #1 certificate DN: CN=Lumo Studio Development
+Signer #1 certificate SHA-256 digest: 003a412e47e8f09da578078a2cf506a9422cd3caf27f19d818351becc3a1b479
+Signer #1 certificate SHA-1 digest: c1b6e11511e8f1959f666837df76149c9f722509
+Signer #1 certificate MD5 digest: 5a8074759de3220366e2cc87ab40b35c
+payload 20 []
