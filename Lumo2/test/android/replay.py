@@ -1,4 +1,4 @@
-"""Build an isolated LM-001 APK. Never install over the editor or reuse its data."""
+"""Build an isolated preview or regression APK. Never install over the editor or reuse its data."""
 import argparse
 from pathlib import Path
 import shutil
@@ -12,10 +12,10 @@ ANDROID = "http://schemas.android.com/apk/res/android"
 ET.register_namespace("android", ANDROID)
 
 
-def build(manual):
-    suffix = "preview" if manual else "replay"
+def build(manual, projects):
+    suffix = "preview" if manual else "projectsqa" if projects else "replay"
     package = "ma.lumo.studio." + suffix
-    output = APP / "out" / ("LM-001-" + suffix + ".apk")
+    output = APP / "out" / (("LM-001-" if suffix == "replay" else "LM-002-") + suffix + ".apk")
     output.parent.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as folder:
         root = Path(folder)
@@ -33,10 +33,24 @@ def build(manual):
         for intent in activity.findall("intent-filter"):
             if intent.find("action").get(f"{{{ANDROID}}}name") != "android.intent.action.MAIN":
                 activity.remove(intent)
+        if projects:
+            ET.SubElement(app, "provider", {
+                f"{{{ANDROID}}}name": "ma.lumo.studio.TestAudio",
+                f"{{{ANDROID}}}authorities": package + ".audio",
+                f"{{{ANDROID}}}exported": "false",
+            })
+            shutil.copy2(TEST / "TestAudio.java", root / "src/ma/lumo/studio")
+            for duration in (2, 3):
+                subprocess.run([
+                    "ffmpeg", "-v", "error", "-f", "lavfi", "-i",
+                    f"sine=frequency={duration * 170}:duration={duration}",
+                    str(root / f"assets/{duration}.mp3"),
+                ], check=True)
         if not manual:
-            shutil.copy2(TEST / "ReplayTest.java", root / "src/ma/lumo/studio")
+            test = "ProjectTest" if projects else "ReplayTest"
+            shutil.copy2(TEST / (test + ".java"), root / "src/ma/lumo/studio")
             ET.SubElement(top, "instrumentation", {
-                f"{{{ANDROID}}}name": "ma.lumo.studio.ReplayTest",
+                f"{{{ANDROID}}}name": "ma.lumo.studio." + test,
                 f"{{{ANDROID}}}targetPackage": package,
             })
         manifest.write(root / "AndroidManifest.xml", encoding="utf-8")
@@ -48,5 +62,8 @@ def build(manual):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--manual", action="store_true", help="Private phone build without instrumentation")
-    build(parser.parse_args().manual)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--manual", action="store_true", help="Private phone build without instrumentation")
+    mode.add_argument("--projects", action="store_true", help="LM-002 project library integration tests")
+    args = parser.parse_args()
+    build(args.manual, args.projects)

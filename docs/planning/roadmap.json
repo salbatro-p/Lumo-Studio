@@ -69,10 +69,13 @@
       "effort": "متوسط",
       "environment": "هاتف",
       "depends_on": [],
-      "status": "planned",
+      "status": "review",
       "outcome": "مكتبة فيها صورة صغيرة، اسم الدرس وآخر ثانية خدمتي فيها. عند فتح MP3 جديد تختار مشروع جديد أو نسخة.",
       "acceptance": "نفتحو حلقتين بنفس اسم الصوت، نغلق التطبيق ونرجعو لكل واحدة بلا خلط.",
-      "evidence": []
+      "evidence": [
+        "docs/quality/LM-002.md",
+        "Lumo2/test/evidence/LM-002-projects.log"
+      ]
     },
     {
       "id": "LM-003",

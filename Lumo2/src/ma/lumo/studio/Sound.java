@@ -5,7 +5,6 @@ import android.net.Uri;
 import java.nio.*;
 import java.io.*;
 import java.util.*;
-import android.util.AtomicFile;
 import org.json.*;
 
 final class Sound {
@@ -15,7 +14,6 @@ final class Sound {
    for(int n;(n=in.read(chunk))!=-1;){if(n+os.size()>max)throw new IOException("ملف كبير");os.write(chunk,0,n);}return os.toByteArray();}
  }
  static short[] fromBytes(byte[] b){short[] x=new short[b.length/2];ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(x);return x;}
- static File data(Context c){return new File(c.getFilesDir(),"recording.raw");}
  static Voice analyze(Context ctx,short[] data)throws Exception{
   Voice voice=new Voice(data);
   new Acoustic(ctx.getAssets().open("voice.bin")).analyze(voice);
@@ -25,30 +23,19 @@ final class Sound {
   Voice v=new Voice(fromBytes(read(c.getAssets().open("burak.pcm"),RATE*180)));
   Scene scene=new Scene(v,"Burak  ·  Türkçe");scene.demo(Stage.read(c.getAssets(),"burak.txt"));return scene;
  }
- static void save(Context c,Scene s,String key,boolean newAudio)throws Exception{
-  String json=s.pack(true).put("key",key).toString();
-  if(newAudio&&!key.equals("demo")){
-   File file=new File(c.getFilesDir(),key+".raw");AtomicFile atomic=new AtomicFile(file); FileOutputStream out=atomic.startWrite();
-   try{
-    ByteBuffer buf=ByteBuffer.allocate(16384).order(ByteOrder.LITTLE_ENDIAN);
-    int i=0;
-    while(i<s.voice.pcm.length){buf.clear();int len=Math.min(8192,s.voice.pcm.length-i);buf.asShortBuffer().put(s.voice.pcm,i,len);out.write(buf.array(),0,len*2);i+=len;}
-    atomic.finishWrite(out);
-   }catch(Exception e){atomic.failWrite(out);throw e;}
-  }
-  if(!c.getSharedPreferences("lumo",0).edit().putString("active",json).commit())throw new IOException("save");
-  File[] files=c.getFilesDir().listFiles();if(files!=null)for(File f:files)if(f.getName().matches("clip[0-9]+[.]raw")&&!f.getName().equals(key+".raw"))f.delete();
- }
- static Scene load(Context c,JSONObject o)throws Exception{
-  Scene s;
-  if(o==null)return demo(c);
+ // Read-only 2.0 import. Leave the old preferences and the last complete raw file intact.
+ static Scene legacy(Context c,JSONObject o)throws Exception{
   String key=o.getString("key");
-  if(key.equals("demo"))s=demo(c);
+  Voice voice;
+  if(key.equals("demo"))voice=demo(c).voice;
   else{
-   Scene.check(key.matches("clip[0-9]+"),"clip");
-   short[] pcm=fromBytes(read(new FileInputStream(new File(c.getFilesDir(),key+".raw")),RATE*180));
-   s=new Scene(analyze(c,pcm),o.getString("name"));
+   Scene.check(key.matches("clip[0-9]+"),"معرّف التسجيل القديم غير صالح");
+   File base=new File(c.getFilesDir(),key+".raw"),backup=new File(base+".bak");
+   byte[] bytes=read(new FileInputStream(backup.exists()?backup:base),RATE*180);
+   Scene.check(bytes.length%2==0,"التسجيل القديم ناقص");
+   voice=analyze(c,fromBytes(bytes));
   }
+  Scene s=new Scene(voice,o.getString("name"));
   s.restore(o);return s;
  }
  // Stream a single audio track to mono 44.1 kHz. No storage or internet permission needed.
