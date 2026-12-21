@@ -1,0 +1,38 @@
+00:11:53 | INFO: Data are loaded, start creating Blender stuff
+00:11:53 | INFO: Blender create Mesh node Part
+00:11:53 | INFO: Blender create Mesh node Part
+00:11:53 | INFO: Blender create Mesh node Part
+00:11:53 | INFO: Blender create Mesh node Part
+00:11:53 | INFO: Blender create Mesh node Part
+00:11:53 | INFO: Blender create Mesh node Part
+00:11:53 | INFO: Blender create Mesh node Part
+00:11:53 | INFO: Blender create Mesh node Part
+00:11:53 | INFO: Blender create Mesh node Part
+00:11:53 | INFO: Blender create Mesh node Part
+00:11:53 | INFO: Blender create Mesh node Head
+00:11:53 | INFO: Blender create Mesh node Speech
+00:11:53 | INFO: Blender create Mesh node Part
+00:11:53 | INFO: Blender create Mesh node Iris
+00:11:53 | INFO: glTF import finished in 0.14s
+IMPORTED snow/Models/LUMO.glb 63 meshes 64 actions [('Lips', 8)] [('LUMO Performance_Head', (0.0, 240.0)), ('LUMO Performance_Iris 37', (0.0, 240.0)), ('LUMO Performance_Iris 39', (0.0, 240.0))]
+BOUNDS 0 57354 [-0.338 -0.264  0.004] [0.338 0.219 1.758]
+BOUNDS 25 57354 [-0.31  -0.258  0.006] [0.448 0.219 1.775]
+BOUNDS 80 57354 [-0.358 -0.27   0.006] [0.318 0.22  1.777]
+BOUNDS 130 57354 [-0.414 -0.266 -0.001] [0.399 0.219 1.75 ]
+BOUNDS 232 57354 [-0.394 -0.266  0.008] [0.312 0.219 1.77 ]
+ANIMATED [('Jaw', 0.953), ('Wide', 0.563), ('Narrow', 1.0), ('Round', 1.0), ('Teeth', 0.497), ('Tongue', 0.809), ('Smile', 1.0)]
+PASS snow/Models/LUMO.glb
+00:11:53 | INFO: Data are loaded, start creating Blender stuff
+00:11:53 | INFO: Blender create Mesh node Snow
+00:11:54 | INFO: glTF import finished in 0.45s
+IMPORTED snow/Models/Snow.glb 1 meshes 2 actions [('Snow.001', 41)] [('Snow Performance_Armature', (0.0, 240.0)), ('Snow Performance_Snow.001', (0.0, 240.0))]
+BOUNDS 0 62982 [-0.277 -0.21  -0.003] [0.277 0.153 1.856]
+BOUNDS 25 62982 [-0.271 -0.241 -0.002] [0.384 0.132 1.863]
+BOUNDS 80 62982 [-0.28  -0.213 -0.001] [0.273 0.215 1.823]
+BOUNDS 130 62982 [-0.278 -0.402 -0.007] [0.352 0.14  1.858]
+BOUNDS 232 62982 [-0.282 -0.313 -0.002] [0.294 0.144 1.864]
+ANIMATED [('Opensmile', 0.876), ('Oo', 0.818), ('Uu', 0.84), ('Teethsmile', 0.604), ('Ff', 0.82), ('Compressed', 0.36), ('Openfrown', 0.218), ('Closed', 1.0), ('Wink', 1.0), ('Relaxed', 0.5), ('Wave1', 0.896), ('Wave2', 0.914), ('Wave3', 0.942), ('Wave4', 0.959), ('Swing0', 1.0), ('Swing1', 0.991), ('Point1', 0.836), ('Point2', 0.984), ('Point3', 0.929), ('Point4', 1.0), ('Show1', 0.943), ('Show2', 0.82), ('Show3', 0.852), ('Show4', 1.0), ('Smile', 0.845)]
+PASS snow/Models/Snow.glb
+Blender 4.3.2
+
+Blender quit

@@ -1,0 +1,16 @@
+--------- beginning of main
+--------- beginning of system
+12-21 00:18:03.505  3579  3579 I RepeatQA: start run 0 Snow cursor 0
+12-21 00:18:07.414  3579  3579 I RepeatQA: end run 0 cursor 2000 last 88200 high 84672 fresh true recovered false
+12-21 00:18:07.668  3579  3579 I RepeatQA: start run 1 LUMO cursor 2000
+12-21 00:18:10.480  3579  3579 I RepeatQA: end run 1 cursor 2000 last 88200 high 80438 fresh true recovered false
+12-21 00:18:10.732  3579  3579 I RepeatQA: start run 2 Snow cursor 2000
+12-21 00:18:13.471  3579  3579 I RepeatQA: end run 2 cursor 2000 last 88200 high 83613 fresh true recovered false
+12-21 00:18:13.722  3579  3579 I RepeatQA: start run 3 LUMO cursor 2000
+12-21 00:18:14.381  3579  3579 I RepeatQA: paused at 431
+12-21 00:18:16.810  3579  3579 I RepeatQA: end run 3 cursor 2000 last 88200 high 75102 fresh true recovered false
+12-21 00:18:17.064  3579  3579 I RepeatQA: start run 4 Snow cursor 880
+12-21 00:18:18.597  3579  3579 I RepeatQA: end run 4 cursor 2000 last 88200 high 84319 fresh true recovered false
+12-21 00:18:18.853  3579  3579 I RepeatQA: start run 5 LUMO cursor 2000
+12-21 00:18:21.699  3579  3579 I RepeatQA: end run 5 cursor 2000 last 88200 high 88200 fresh true recovered false
+12-21 00:18:21.950  3579  3579 I RepeatQA: ALL FINISHED

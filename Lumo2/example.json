@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "character": "snow",
+  "background": 0,
+  "zoom": 0.5,
+  "replace": true,
+  "cues": [
+    {
+      "at": 100,
+      "duration": 1750,
+      "action": "wave",
+      "strength": 1
+    },
+    {
+      "at": 260,
+      "duration": 1340,
+      "action": "smile",
+      "strength": 1
+    },
+    {
+      "at": 2030,
+      "duration": 1000,
+      "action": "nod",
+      "strength": 1
+    },
+    {
+      "at": 3400,
+      "duration": 1700,
+      "action": "explain",
+      "strength": 1
+    },
+    {
+      "at": 5680,
+      "duration": 380,
+      "action": "wink",
+      "strength": 1
+    },
+    {
+      "at": 6750,
+      "duration": 1250,
+      "action": "point",
+      "strength": 1
+    }
+  ],
+  "fps": 30
+}

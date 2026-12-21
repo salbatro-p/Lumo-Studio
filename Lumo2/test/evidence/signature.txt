@@ -1,0 +1,17 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=Lumo Studio Development
+Signer #1 certificate SHA-256 digest: 003a412e47e8f09da578078a2cf506a9422cd3caf27f19d818351becc3a1b479
+Signer #1 certificate SHA-1 digest: c1b6e11511e8f1959f666837df76149c9f722509
+Signer #1 certificate MD5 digest: 5a8074759de3220366e2cc87ab40b35c
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 3072
+Signer #1 public key SHA-256 digest: d5f4e9cdb4be84cab63c14c39d1200be611a8fc281b4c00d9e62e0bd5c4c819c
+Signer #1 public key SHA-1 digest: cfea133b6d48e6b5359293d1abf032873624de1b
+Signer #1 public key MD5 digest: 93525711c3c6ca135567484f05ec4deb
