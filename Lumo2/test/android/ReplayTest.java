@@ -33,9 +33,7 @@ public final class ReplayTest extends Instrumentation {
    controls();
    replay();
    // Wait for the serialized project writes before reading the saved clip back.
-   editor.work.submit(()->{}).get(30,java.util.concurrent.TimeUnit.SECONDS);
-   String saved=editor.getSharedPreferences("lumo",0).getString("active",null);
-   Scene restored=Sound.load(editor,new org.json.JSONObject(saved));
+   Scene restored=Main.work.submit(()->editor.projects.open(editor.project.id).scene).get(30,java.util.concurrent.TimeUnit.SECONDS);
    require(restored.voice.duration==2000&&!restored.snow&&restored.cues.size()==1&&
            restored.cues.get(0).shape==6&&restored.cues.get(0).at==500,"saved correction");
    log.append("saved clip and manual cue restored\n");
@@ -84,13 +82,13 @@ public final class ReplayTest extends Instrumentation {
  }
  void openLesson(){
   ui(()->{
-   click("استبدال الصوت");
+   click("المسار الصوتي");
    click("درس Burak بتوقيت الحروف");
    require(editor.busy&&editor.play.getContentDescription().toString().contains("تحليل"),"loading hint");
    editor.play.performClick();
    require(!editor.playing&&!editor.resetting,"busy tap has no side effects");
   });
-  await("Burak",()->editor.ready()&&editor.key.equals("demo")&&editor.ms==0);
+  await("Burak",()->editor.ready()&&editor.project.recording==Project.DEMO&&editor.ms==0);
   ui(()->{
    require(editor.back.getContentDescription().toString().contains("ما كاين")&&
            editor.forward.getContentDescription().toString().contains("ما كاين"),"empty history hints");
@@ -168,14 +166,9 @@ public final class ReplayTest extends Instrumentation {
    Voice voice=new Voice(Arrays.copyOf(editor.scene.voice.pcm,Voice.SR*2));
    Scene excerpt=new Scene(voice,"QA");
    excerpt.add(new Scene.Cue(500,150,-1,6,1));
-   editor.scene=excerpt;
-   editor.key="clip1";
-   editor.save(true);
-   editor.past.clear();
-   editor.future.clear();
-   editor.show(0);
-   editor.refresh();
+   editor.load(false,()->new Project(0,0,excerpt.name,excerpt,0,0,false));
   });
+  await("two second excerpt",()->editor.ready()&&editor.scene.voice.duration==2000);
   for(String test:new String[]{"play","replay","pause","seek","tail","cancel","switch","back","rewind","end"}){
    for(boolean snow:new boolean[]{true,false})cycle(test,snow);
   }

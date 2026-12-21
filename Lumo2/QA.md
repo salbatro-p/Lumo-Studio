@@ -38,7 +38,7 @@ For each of the two actors, 32 RGBA frames were sampled at each of 180 × 320, 2
 
 ## Reproduction
 
-The test/android directory holds optional instrumentation builders. Run from the directory above Lumo2 in a disposable workspace with a separate emulator. These create test APK trees under snow. Never distribute a test build. The original replay.py ran six checks. For the current isolated LM-001 build and its separate results see [replay verification](../docs/quality/LM-001.md). runner.py exports both models. proof.py reads five local MP3 fixtures under lab named ar, en, tr, fr and es, and writes short renderer samples. The fixtures are excluded. The model checker uses Blender and the validator script takes paths to GLBs with gltf-validator available to Node. Reports are under test/evidence.
+The test/android directory holds optional instrumentation builders. Run from the directory above Lumo2 in a disposable workspace with a separate emulator. These create test APK trees under snow. Never distribute a test build. The original replay.py ran six checks. For the current isolated LM-001 build and its separate results see [replay verification](../docs/quality/LM-001.md). For isolated library migration, same-name audio, process death and SQLite storage checks see [LM-002](../docs/quality/LM-002.md). runner.py exports both models. proof.py reads five local MP3 fixtures under lab named ar, en, tr, fr and es, and writes short renderer samples. The fixtures are excluded. The model checker uses Blender and the validator script takes paths to GLBs with gltf-validator available to Node. Reports are under test/evidence.
 
 ## Limits
 

@@ -1,0 +1,56 @@
+--- 888e13a / same filename baseline ---
+Baseline LM-002: lesson.mp3 twice, active=clip2 first audio exists=false second audio exists=true
+
+--- Upgrade / Android 9 x86 ---
+2.0 scene, raw PCM, MBP and preferences preserved
+picker + share, same name MP3 x2, trim, copy, rename, framing and cached prediction OK
+LM-002 prepare PASS
+
+--- Expected interruption / Android 9 x86 ---
+12-21 18:21:36.074  3202  3218 I ProjectTest: LM-002 kill inside open transaction
+INSTRUMENTATION_RESULT: shortMsg=Process crashed.
+INSTRUMENTATION_CODE: 0
+
+--- New process / final recovery run ---
+rollback, selection, both MP3s and legacy after process death OK
+SQLITE_FULL rollback, failed switch, recording count and integrity OK
+LM-002 restore PASS
+
+--- LM-001 replay with project library / Android 9 x86 ---
+Performing Streamed Install
+Success
+
+Burak opened via audio menu, busy and empty history hints OK
+focus interruption playing=false ms=240
+manual resume OK
+actors, 4 themes, undo/redo, full body and Back OK
+play Snow start=0 firstProgressMs=474 end=2000 headMs=2000 recovered=false
+play LUMO start=0 firstProgressMs=575 end=2000 headMs=2000 recovered=false
+replay Snow start=0 firstProgressMs=355 end=2000 headMs=2000 recovered=false
+replay LUMO start=0 firstProgressMs=453 end=2000 headMs=2000 recovered=false
+pause Snow start=0 firstProgressMs=503 end=2000 headMs=2000 recovered=false
+pause LUMO start=0 firstProgressMs=496 end=2000 headMs=2000 recovered=false
+seek Snow start=880 firstProgressMs=635 end=2000 headMs=2000 recovered=false
+seek LUMO start=880 firstProgressMs=532 end=2000 headMs=2000 recovered=false
+tail Snow start=1800 firstProgressMs=422 end=2000 headMs=2000 recovered=false
+tail LUMO start=1800 firstProgressMs=395 end=2000 headMs=2000 recovered=false
+cancel Snow start=0 firstProgressMs=675 end=2000 headMs=2000 recovered=false
+cancel LUMO start=0 firstProgressMs=397 end=2000 headMs=2000 recovered=false
+switch Snow start=0 firstProgressMs=532 end=2000 headMs=2000 recovered=false
+switch LUMO start=0 firstProgressMs=366 end=2000 headMs=2000 recovered=false
+back Snow start=0 firstProgressMs=525 end=2000 headMs=2000 recovered=false
+back LUMO start=0 firstProgressMs=415 end=2000 headMs=2000 recovered=false
+rewind Snow start=0 firstProgressMs=478 end=2000 headMs=2000 recovered=false
+rewind LUMO start=0 firstProgressMs=349 end=2000 headMs=2000 recovered=false
+end Snow start=0 firstProgressMs=371 end=2000 headMs=2000 recovered=false
+end LUMO start=0 firstProgressMs=482 end=2000 headMs=2000 recovered=false
+saved clip and manual cue restored
+LM-001 PASS
+
+--- glTF Validator, Blender and PCM comparison ---
+LUMO/LUMO.glb 0 0 0 0 []
+Snow/Snow.glb 0 0 0 0 []
+PASS LUMO/LUMO.glb
+PASS Snow/Snow.glb
+LUMO WAV: 352800 samples, mono 44100 Hz, 16-bit, source match
+Snow WAV: 352800 samples, mono 44100 Hz, 16-bit, source match

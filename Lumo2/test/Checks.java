@@ -35,7 +35,37 @@ public final class Checks {
   PlaybackClock loop=new PlaybackClock(offset,offset+Voice.SR,0,0);
   check(loop.update(Voice.SR+441,1010)==PlaybackClock.Step.FINISHED&&loop.positionMs()==1880,"loop end");
  }
+ // LM-002. Neither the label nor the source filename is a recording key.
+ static void projects()throws Exception{
+  Voice first=new Voice(new short[Voice.SR*3]),second=new Voice(new short[Voice.SR]);
+  Scene source=new Scene(first,"lesson.mp3");
+  source.snow=true;source.theme=2;source.zoom=.5f;source.auto=false;
+  source.commands("{\"text\":\"lesson\"}",0);
+  source.add(new Scene.Cue(250,80,-1,6,1));
+  source.add(new Scene.Cue(500,1400,1,-1,.7f));
+  source.add(new Scene.Cue(980,200,2,-1,1));
+  source.add(new Scene.Cue(2000,500,3,-1,1));
+  Project p=new Project(9,4,"حلقة",source,2000,1,true);
+  Project copy=p.duplicate();
+  check(copy.id==0&&copy.recording==4&&copy.position==2000&&copy.ratio==1&&copy.exact,"copy cursor and frame");
+  check(copy.scene.voice==first&&copy.scene.pack(true).toString().equals(source.pack(true).toString()),"copy all edits");
+  copy.scene.cues.clear();copy.scene.track[0]=6;copy.scene.snow=false;
+  check(source.cues.size()==4&&source.track[0]!=6&&source.snow,"copy isolated");
+  Project clean=Project.imported(second,"lesson.mp3",null);
+  check(clean.id==0&&clean.recording==0&&clean.scene.voice==second&&clean.scene.name.equals(source.name),"same filename");
+  check(clean.scene.cues.isEmpty()&&!clean.scene.snow&&!clean.exact&&clean.position==0,"start fresh");
+  Project next=Project.imported(second,"lesson.mp3",p);
+  check(next.position==0&&next.exact&&next.ratio==1&&next.scene.snow&&!next.scene.auto&&next.scene.theme==2&&next.scene.zoom==.5f,"template framing");
+  check(next.scene.cues.size()==1&&next.scene.cues.get(0).length==500&&next.scene.cues.get(0).move==1,"clip gestures only");
+  check(next.scene.track==null&&next.scene.script.isEmpty()&&next.scene.gate==second.base,"new voice resets mouth and calibration");
+  Project bounded=new Project(9,4,"  ",source,4000,99,false);
+  check(bounded.position==3000&&bounded.ratio==0&&!bounded.title.isEmpty(),"restored bounds");
+  check(new Project(9,4,"A\nB",source,-1,0,false).title.equals("A B"),"single line");
+  check(Project.shorten("a😀b",2).equals("a😀"),"whole characters");
+  System.out.println("LM-002 project copy, timing and recording isolation passed");
+ }
  public static void main(String[] args)throws Exception{
+  projects();
   playback();
   byte[] b=Files.readAllBytes(Paths.get("assets/burak.pcm"));short[] x=new short[b.length/2];
   ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(x);
