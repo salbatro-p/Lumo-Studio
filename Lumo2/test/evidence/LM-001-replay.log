@@ -1,0 +1,63 @@
+--- 2.0 / focus ---
+Burak opened via audio menu
+focus interruption playing=true ms=1007
+LM-001 FAIL java.lang.AssertionError: java.lang.AssertionError: pause on focus loss
+
+--- 2.0 / Back ---
+Burak opened via audio menu
+LM-001 FAIL java.lang.AssertionError: java.lang.AssertionError: Back should collapse preview
+
+--- LM-001 / first replay run ---
+Burak opened via audio menu
+focus interruption playing=false ms=120
+manual resume OK
+actors, 4 themes, undo/redo, full body and Back OK
+play Snow start=0 firstProgressMs=595 end=2000 recovered=false
+play LUMO start=0 firstProgressMs=546 end=2000 recovered=false
+replay Snow start=0 firstProgressMs=563 end=2000 recovered=false
+replay LUMO start=0 firstProgressMs=572 end=2000 recovered=false
+pause Snow start=0 firstProgressMs=837 end=2000 recovered=false
+pause LUMO start=0 firstProgressMs=353 end=2000 recovered=false
+seek Snow start=880 firstProgressMs=477 end=2000 recovered=false
+seek LUMO start=880 firstProgressMs=614 end=2000 recovered=false
+tail Snow start=1800 firstProgressMs=335 end=2000 recovered=false
+tail LUMO start=1800 firstProgressMs=336 end=2000 recovered=false
+cancel Snow start=0 firstProgressMs=607 end=2000 recovered=false
+cancel LUMO start=0 firstProgressMs=504 end=2000 recovered=false
+switch Snow start=0 firstProgressMs=477 end=2000 recovered=false
+switch LUMO start=0 firstProgressMs=348 end=2000 recovered=false
+back Snow start=0 firstProgressMs=442 end=2000 recovered=false
+back LUMO start=0 firstProgressMs=441 end=2000 recovered=false
+rewind Snow start=0 firstProgressMs=369 end=2000 recovered=false
+rewind LUMO start=0 firstProgressMs=439 end=2000 recovered=false
+end Snow start=0 firstProgressMs=438 end=2000 recovered=false
+end LUMO start=0 firstProgressMs=370 end=2000 recovered=false
+LM-001 PASS
+
+--- LM-001 / final instrumented run ---
+Burak opened via audio menu, busy and empty history hints OK
+focus interruption playing=false ms=720
+manual resume OK
+actors, 4 themes, undo/redo, full body and Back OK
+play Snow start=0 firstProgressMs=435 end=2000 headMs=2000 recovered=false
+play LUMO start=0 firstProgressMs=471 end=2000 headMs=2000 recovered=false
+replay Snow start=0 firstProgressMs=373 end=2000 headMs=2000 recovered=false
+replay LUMO start=0 firstProgressMs=631 end=2000 headMs=2000 recovered=false
+pause Snow start=0 firstProgressMs=448 end=2000 headMs=2000 recovered=false
+pause LUMO start=0 firstProgressMs=542 end=2000 headMs=2000 recovered=false
+seek Snow start=880 firstProgressMs=492 end=2000 headMs=2000 recovered=false
+seek LUMO start=880 firstProgressMs=551 end=2000 headMs=2000 recovered=false
+tail Snow start=1800 firstProgressMs=370 end=2000 headMs=2000 recovered=false
+tail LUMO start=1800 firstProgressMs=400 end=2000 headMs=2000 recovered=false
+cancel Snow start=0 firstProgressMs=496 end=2000 headMs=2000 recovered=false
+cancel LUMO start=0 firstProgressMs=535 end=2000 headMs=2000 recovered=false
+switch Snow start=0 firstProgressMs=447 end=2000 headMs=2000 recovered=false
+switch LUMO start=0 firstProgressMs=434 end=2000 headMs=2000 recovered=false
+back Snow start=0 firstProgressMs=338 end=2000 headMs=2000 recovered=false
+back LUMO start=0 firstProgressMs=500 end=2000 headMs=2000 recovered=false
+rewind Snow start=0 firstProgressMs=405 end=2000 headMs=2000 recovered=false
+rewind LUMO start=0 firstProgressMs=860 end=2000 headMs=2000 recovered=false
+end Snow start=0 firstProgressMs=448 end=2000 headMs=2000 recovered=false
+end LUMO start=0 firstProgressMs=338 end=2000 headMs=2000 recovered=false
+saved clip and manual cue restored
+LM-001 PASS

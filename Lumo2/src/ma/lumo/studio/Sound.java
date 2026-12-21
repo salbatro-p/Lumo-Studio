@@ -108,8 +108,12 @@ final class Sound {
    }
   }
  }
+ static AudioAttributes speech(){
+  return new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
+ }
  static AudioTrack make(Voice v){
-  AudioTrack t=new AudioTrack.Builder().setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()).setAudioFormat(new AudioFormat.Builder().setSampleRate(RATE).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build()).setBufferSizeInBytes(v.pcm.length*2).setTransferMode(AudioTrack.MODE_STATIC).build();
+  AudioTrack t=new AudioTrack.Builder().setAudioAttributes(speech()).setAudioFormat(new AudioFormat.Builder().setSampleRate(RATE).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build()).setBufferSizeInBytes(v.pcm.length*2).setTransferMode(AudioTrack.MODE_STATIC).build();
   try{
    if(t.getState()==AudioTrack.STATE_UNINITIALIZED||t.write(v.pcm,0,v.pcm.length)!=v.pcm.length)throw new IllegalStateException("AudioTrack");
    return t;

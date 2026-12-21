@@ -5,6 +5,8 @@ import android.os.*;
 import android.content.*;
 import android.net.Uri;
 import android.opengl.GLSurfaceView;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
 import android.media.AudioTrack;
 import android.database.Cursor;
 import android.provider.OpenableColumns;
@@ -66,7 +68,7 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
   ImageView logo=new ImageView(this);logo.setImageResource(getApplicationInfo().icon);logo.setContentDescription("طريقة الاستعمال");logo.setOnClickListener(v->help());add(header,logo,34,34,0);gap(header,9);
   TextView brand=txt("LUMO",20,TXT,true,L);brand.setLetterSpacing(.06f);add(header,brand,W,40,0);gap(header,6);
   TextView studio=txt("Studio  ?",16,FAINT,false,L);fill(header,studio);studio.setOnClickListener(v->help());brand.setOnClickListener(v->help());
-  LinearLayout export=row();tap(export,MINT,14,()->{if(ready())exportSheet();});
+  LinearLayout export=row();tap(export,MINT,14,()->{if(readyForTap())exportSheet();});
   add(export,new Icon(0,18,INK),22,30,0);gap(export,5);add(export,txt("تصدير",14,INK,true,C),W,30,0);add(header,export,94,37,0);
   FrameLayout screen=new FrameLayout(this);screen.setBackground(box(PANEL,23,0));screen.setClipToOutline(true);add(root,screen,F,0,1);
   gl=new GLSurfaceView(this);gl.setEGLContextClientVersion(2);gl.setPreserveEGLContextOnPause(true);
@@ -78,30 +80,30 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
    Paint a=new Paint(3);a.setColor(BG);c.drawPath(p,a);}};
   overlay(screen,mask,F,F,C,0,0);
   int shade=0x99101322;
-  actorTag=txt("LUMO  ⇄",13,MINT,true,C);tap(actorTag,0xc4161926,15,()->{if(ready())people();});
-  actorTag.setOnLongClickListener(v->{if(ready())swapActor(!scene.snow);return true;});
+  actorTag=txt("LUMO  ⇄",13,MINT,true,C);tap(actorTag,0xc4161926,15,()->{if(readyForTap())people();});
+  actorTag.setOnLongClickListener(v->{if(readyForTap())swapActor(!scene.snow);return true;});
   overlay(screen,actorTag,90,39,Gravity.TOP|Gravity.LEFT,10,10);
-  overlay(screen,icon(3,"ضبط الكاميرا",TXT,20,0xc4161926,()->{if(ready())camera();}),39,39,Gravity.RIGHT|Gravity.TOP,10,10);
+  overlay(screen,icon(3,"ضبط الكاميرا",TXT,20,0xc4161926,()->{if(readyForTap())camera();}),39,39,Gravity.RIGHT|Gravity.TOP,10,10);
   TextView bg=themeTag=txt("الخلفية",13,TXT,true,C);
-  tap(bg,0xc4161926,15,()->{if(ready())background();});
+  tap(bg,0xc4161926,15,()->{if(readyForTap())background();});
   FrameLayout.LayoutParams bgPos=new FrameLayout.LayoutParams(dp(82),dp(39),Gravity.TOP|Gravity.RIGHT);
   bgPos.rightMargin=dp(55);bgPos.topMargin=dp(10);screen.addView(bg,bgPos);
   linkTag=txt("●  ربط مباشر  ×",12,MINT,true,C);tap(linkTag,0xe1152031,13,this::disconnect);linkTag.setVisibility(View.GONE);
   overlay(screen,linkTag,112,33,Gravity.LEFT|Gravity.TOP,10,55);
-  ratioTag=txt(exact?ratios[format]:"الكادر",12,exact?MINT:TXT,true,C);tap(ratioTag,0xc4161926,12,()->{if(ready())framing();});
+  ratioTag=txt(exact?ratios[format]:"الكادر",12,exact?MINT:TXT,true,C);tap(ratioTag,0xc4161926,12,()->{if(readyForTap())framing();});
   FrameLayout.LayoutParams framePos=new FrameLayout.LayoutParams(dp(61),dp(37),Gravity.BOTTOM|Gravity.RIGHT);framePos.bottomMargin=dp(12);framePos.rightMargin=dp(57);screen.addView(ratioTag,framePos);
-  expand=icon(11,"توسيع المعاينة",TXT,18,shade,()->{expanded=!expanded;int v=expanded?View.GONE:View.VISIBLE;strip.setVisibility(v);tabs.setVisibility(v);expand.set(expanded?18:11);});
+  expand=icon(11,"توسيع المعاينة",TXT,18,shade,this::togglePreview);
   overlay(screen,expand,39,39,Gravity.BOTTOM|Gravity.RIGHT,11,11);
-  LinearLayout hud=row();tap(hud,shade,12,()->{if(ready())mouthFromHUD();});pad(hud,9,2);
+  LinearLayout hud=row();tap(hud,shade,12,()->{if(readyForTap())mouthFromHUD();});pad(hud,9,2);
   add(hud,new Icon(2,17,CYAN),19,22,0);gap(hud,5);shape=txt("…",12,TXT,true,L);add(hud,shape,W,24,0);
   motion=txt("",12,VIOLET,true,R);motion.setPadding(dp(6),0,0,0);add(hud,motion,W,24,0);overlay(screen,hud,W,30,Gravity.LEFT|Gravity.BOTTOM,12,12);
   gap(root,10);
   LinearLayout timeline=col();timeline.setBackground(box(PANEL,19,0));pad(timeline,10,6);put(root,timeline,146);
   LinearLayout track=row();put(timeline,track,36);
-  add(track,icon(1,"استبدال الصوت",MINT,20,0,()->{if(ready())audio();}),32,36,0);gap(track,4);
+  add(track,icon(1,"استبدال الصوت",MINT,20,0,()->{if(readyForTap())audio();}),32,36,0);gap(track,4);
   filename=txt("تحليل النطق…",14,TXT,true,L);filename.setSingleLine();filename.setEllipsize(TextUtils.TruncateAt.END);fill(track,filename);
-  filename.setOnClickListener(v->{if(ready())audio();});
-  mode=txt("",11,FAINT,false,C);mode.setOnClickListener(v->{if(ready())lips();});add(track,mode,W,34,0);gap(track,7);
+  filename.setOnClickListener(v->{if(readyForTap())audio();});
+  mode=txt("",11,FAINT,false,C);mode.setOnClickListener(v->{if(readyForTap())lips();});add(track,mode,W,34,0);gap(track,7);
   magnify=txt("1×",12,CYAN,true,C);tap(magnify,SUB,9,()->{scale=scale==1?4:scale==4?16:scale==16?64:1;magnify.setText(scale+"×");wave.invalidate();});
   add(track,magnify,41,29,0);
   wave=new Wave();put(timeline,wave,65);
@@ -114,11 +116,11 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
   add(actions,back,42,46,0);fill(actions,new Space(this));
   Icon prev=icon(7,"رجوع 33 ms",TXT,22,0,()->jump(ms-33));prev.setOnLongClickListener(v->{jump(0);return true;});
   add(actions,prev,52,46,0);gap(actions,8);play=icon(9,"تشغيل",INK,27,MINT,this::toggle);add(actions,play,54,54,0);gap(actions,8);
-  Icon next=icon(8,"تقدم 33 ms",TXT,22,0,()->jump(ms+33));next.setOnLongClickListener(v->{if(ready())jump(scene.voice.duration);return true;});
+  Icon next=icon(8,"تقدم 33 ms",TXT,22,0,()->jump(ms+33));next.setOnLongClickListener(v->{if(readyForTap())jump(scene.voice.duration);return true;});
   add(actions,next,52,46,0);fill(actions,new Space(this));add(actions,forward,42,46,0);
   LinearLayout library=col();strip=library;put(root,library,106);
   LinearLayout title=row();put(library,title,32);
-  TextView edit=txt("تعديل المسار",13,MINT,true,L);tap(edit,0,9,()->{if(ready())sequence();});add(title,edit,W,F,0);
+  TextView edit=txt("تعديل المسار",13,MINT,true,L);tap(edit,0,9,()->{if(readyForTap())sequence();});add(title,edit,W,F,0);
   fill(title,txt("أضف حركة",16,TXT,true,R));
   HorizontalScrollView dock=new HorizontalScrollView(this);dock.setHorizontalScrollBarEnabled(false);dock.setOverScrollMode(View.OVER_SCROLL_NEVER);
   LinearLayout cards=row();dock.addView(cards);put(library,dock,69);
@@ -131,13 +133,48 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
   tool("الشفاه",2,TXT,this::lips);tool("الصوت",1,TXT,this::audio);gap(root,9);
   setEditor(root);refresh();
  }
+ void togglePreview(){
+  expanded=!expanded;
+  int visibility=expanded?View.GONE:View.VISIBLE;
+  strip.setVisibility(visibility);
+  tabs.setVisibility(visibility);
+  expand.set(expanded?18:11);
+  expand.setContentDescription(expanded?"إظهار أدوات التعديل":"توسيع المعاينة");
+ }
+ @Override public void onBackPressed(){
+  if(activeSheet==null&&expanded)togglePreview();
+  else super.onBackPressed();
+ }
  void tool(String label,int ix,int color,Runnable run){
-  LinearLayout cell=col();cell.setGravity(C);tap(cell,0,17,()->{if(ready())run.run();});
+  LinearLayout cell=col();cell.setGravity(C);tap(cell,0,17,()->{if(readyForTap())run.run();});
   add(cell,new Icon(ix,23,color),34,30,0);add(cell,txt(label,13,color,true,C),W,23,0);fill(tabs,cell);
  }
  boolean ready(){return scene!=null&&!busy;}
+ boolean readyForTap(){
+  if(ready())return true;
+  toast(unavailable());
+  return false;
+ }
+ String unavailable(){
+  if(movie!=null)return "انتظر حتى ينتهي التصدير";
+  return busy?"انتظر حتى يكتمل تحليل الصوت":"اختَر ملفاً صوتياً أولاً";
+ }
+ String historyHint(boolean redo){
+  if(!ready())return unavailable();
+  if(redo)return future.isEmpty()?"ما كاين حتى تعديل باش تعاودو":"إعادة";
+  return past.isEmpty()?"ما كاين حتى تعديل باش ترجع فيه":"تراجع";
+ }
+ void refreshActions(){
+  back.setAlpha(ready()&&!past.isEmpty()?1:.26f);
+  forward.setAlpha(ready()&&!future.isEmpty()?1:.26f);
+  back.setContentDescription(historyHint(false));
+  forward.setContentDescription(historyHint(true));
+  play.setAlpha(ready()?1:.5f);
+  if(!ready())play.setContentDescription(unavailable());
+  else if(!playing&&!resetting)play.setContentDescription(ms>=scene.voice.duration?"إعادة التشغيل":"تشغيل");
+ }
  void refresh(){
-  back.setEnabled(!past.isEmpty()&&ready());forward.setEnabled(!future.isEmpty()&&ready());play.setEnabled(ready());back.setAlpha(past.isEmpty()?.26f:1);forward.setAlpha(future.isEmpty()?.26f:1);play.setAlpha(ready()?1:.5f);
+  refreshActions();
   if(scene==null)return;
   actorTag.setContentDescription("تبديل الشخصية • "+scene.actor());actorTag.setText(scene.actor()+"  ⇄");themeTag.setText("●  "+themes[scene.theme]);themeTag.setTextColor(colors[scene.theme]);
   filename.setText(scene.name);total.setText(time(scene.voice.duration));mode.setText(scene.method);show(ms);
@@ -203,26 +240,22 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
 
  // Static AudioTrack playback can finish without PLAYSTATE_STOPPED. Treat the
  // sample cursor as authoritative and discard a drained track before replay.
- int playbackEpoch,lastFrame,startSample,headOrigin;
- long lastAdvance,startedAt;
+ int playbackEpoch;
+ PlaybackClock playback;
+ AudioFocusRequest audioFocus;
  boolean resetting,recovered;
  int frameAt(int t){return min(scene.voice.pcm.length-1,(int)(t*(long)Voice.SR/1000));}
  final Runnable tick=new Runnable(){public void run(){
   if(!playing||sound==null)return;
-  long now=SystemClock.elapsedRealtime();
-  int frame;
+  PlaybackClock.Step step;
   try{
-   // Android can report frames consumed since play(), even after a static seek.
-   int counter=sound.getPlaybackHeadPosition();
-   if(counter<headOrigin)headOrigin=0;
-   frame=min(scene.voice.pcm.length,startSample+max(0,counter-headOrigin));
+   step=playback.update(sound.getPlaybackHeadPosition(),SystemClock.elapsedRealtime());
+   if(step==PlaybackClock.Step.STALLED||
+      (step==PlaybackClock.Step.PLAYING&&sound.getPlayState()!=AudioTrack.PLAYSTATE_PLAYING)){
+    recover();return;
+   }
   }catch(IllegalStateException e){recover();return;}
-  int end=loopFrom>=0?min(scene.voice.pcm.length,frameAt(loopTo)):scene.voice.pcm.length;
-  if(frame>lastFrame){lastFrame=frame;lastAdvance=now;}
-  boolean clockDone=now-startedAt>=(long)(end-startSample)*1000/Voice.SR;
-  boolean resetAtEnd=frame<lastFrame&&lastFrame>=end-Voice.SR/5;
-  boolean parked=clockDone&&now-lastAdvance>220&&lastFrame>=end-Voice.SR/5;
-  if(frame>=end-2||resetAtEnd||parked){
+  if(step==PlaybackClock.Step.FINISHED){
    if(loopFrom>=0){
     int start=loopFrom,to=loopTo;
     playing=false;
@@ -232,8 +265,7 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
    stop();releaseTrack();show(scene.voice.duration);
    play.setContentDescription("إعادة التشغيل");return;
   }
-  if(now-lastAdvance>1500||sound.getPlayState()!=AudioTrack.PLAYSTATE_PLAYING){recover();return;}
-  int pos=(int)(lastFrame*1000L/Voice.SR);if(ms!=pos)show(pos);gl.postOnAnimation(this);
+  int pos=playback.positionMs();if(ms!=pos)show(pos);gl.postOnAnimation(this);
  }};
  void releaseTrack(){
   if(sound==null)return;
@@ -245,24 +277,48 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
   if(!recovered){recovered=true;startAudio();}
   else{stop();toast("تعذّر تشغيل الصوت. اضغط تشغيل للمحاولة مجدداً");}
  }
+ // One focus request covers preparation, retries and loops. A late callback from
+ // a cancelled request must not pause a subsequent play, even on the same clip.
+ boolean requestPlaybackFocus(){
+  int epoch=++playbackEpoch;
+  AudioFocusRequest request=new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+   .setAudioAttributes(Sound.speech()).setWillPauseWhenDucked(true)
+   .setOnAudioFocusChangeListener(change->{
+    if(change<0&&epoch==playbackEpoch){
+     stop();
+     toast("توقف الصوت مؤقتاً. اضغط تشغيل للمتابعة");
+    }
+   }).build();
+  AudioManager manager=getSystemService(AudioManager.class);
+  if(manager.requestAudioFocus(request)!=AudioManager.AUDIOFOCUS_REQUEST_GRANTED)return false;
+  audioFocus=request;
+  return true;
+ }
  void stop(){
   playbackEpoch++;resetting=false;loopFrom=-1;gl.removeCallbacks(tick);
   if(playing&&sound!=null)try{sound.pause();}catch(IllegalStateException e){releaseTrack();}
+  if(audioFocus!=null){
+   getSystemService(AudioManager.class).abandonAudioFocusRequest(audioFocus);
+   audioFocus=null;
+  }
   playing=false;play.set(9);play.setContentDescription("تشغيل");gl.setKeepScreenOn(false);
  }
  void isolate(int focus){
   stop();int duration=scene.voice.duration;loopFrom=min(max(0,duration-1600),max(0,focus-700));loopTo=min(duration,loopFrom+1600);
   scale=duration>50000?64:duration>12000?16:4;magnify.setText(scale+"×");show(loopFrom);toggle();toast("تكرار المقطع. اضغط على توقيف للرجوع");
  }
- void jump(int pos){if(ready()){stop();show(pos);}}
+ void jump(int pos){if(readyForTap()){stop();show(pos);}}
  void toggle(){
-  if(!ready()||away)return;if(playing||resetting){stop();return;}
+  if(away||!readyForTap())return;if(playing||resetting){stop();return;}
+  if(!requestPlaybackFocus()){
+   stop();toast("الصوت مشغول حالياً. جرّب التشغيل من بعد");return;
+  }
   if(ms>=scene.voice.duration-5)show(0);
   recovered=false;startAudio();
  }
  void startAudio(){
   if(sound==null){
-   resetting=true;int epoch=++playbackEpoch;Voice v=scene.voice;
+   resetting=true;int epoch=playbackEpoch;Voice v=scene.voice;
    play.set(10);play.setContentDescription("إلغاء إعادة التشغيل");
    work.execute(()->{
     try{
@@ -280,10 +336,12 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
     sound.stop();
     if(sound.reloadStaticData()!=AudioTrack.SUCCESS)throw new IllegalStateException();
    }
-   startSample=lastFrame=frameAt(ms);
+   int startSample=frameAt(ms);
    if(sound.setPlaybackHeadPosition(startSample)!=AudioTrack.SUCCESS)throw new IllegalStateException();
-   headOrigin=sound.getPlaybackHeadPosition();
-   sound.play();playing=true;lastAdvance=startedAt=SystemClock.elapsedRealtime();
+   int headOrigin=sound.getPlaybackHeadPosition();
+   int end=loopFrom>=0?frameAt(loopTo):scene.voice.pcm.length;
+   sound.play();playing=true;
+   playback=new PlaybackClock(startSample,end,headOrigin,SystemClock.elapsedRealtime());
    play.set(10);play.setContentDescription("توقيف");gl.setKeepScreenOn(true);gl.removeCallbacks(tick);gl.postOnAnimation(tick);
   }catch(IllegalStateException e){recover();}
  }
@@ -293,11 +351,12 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
   if(past.size()>=50)past.removeFirst();past.addLast(scene);future.clear();scene=next;refresh();save(false);
  }
  void history(boolean redo){
-  if(!ready())return;ArrayDeque<Scene> src=redo?future:past;if(src.isEmpty())return;
+  ArrayDeque<Scene> src=redo?future:past;
+  if(!ready()||src.isEmpty()){toast(historyHint(redo));return;}
   stop();(redo?past:future).addLast(scene);scene=src.removeLast();refresh();save(false);
  }
  void insert(int i){
-  if(!ready())return;
+  if(!readyForTap())return;
   if(ms>=scene.voice.duration-30)jump(0);
   try{Scene a=new Scene(scene);a.add(new Scene.Cue(ms,Scene.duration(i),i,-1,1));apply(a);if(!playing)toggle();}
   catch(Exception e){problem(e);}
@@ -318,7 +377,7 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
  void loadRawDemo(){load(null,false,true);}
  void load(Uri uri,boolean initial){load(uri,initial,false);}
  void load(Uri uri,boolean initial,boolean raw){
-  stop();busy=true;filename.setText("تحليل النطق…");play.setAlpha(.5f);
+  stop();busy=true;filename.setText("تحليل النطق…");refreshActions();
   work.execute(()->{
    try{
     JSONObject saved=null;
@@ -336,7 +395,7 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
     });
    }catch(Exception e){runOnUiThread(()->{
     if(isDestroyed())return;busy=false;problem(e);if(!pending.isEmpty()){String text=pending;pending="";assistant(text);}if(initial)load(null,false);else if(scene!=null)refresh();else{
-     filename.setText("اختيار ملف صوتي");filename.setOnClickListener(v->picker(AUDIO));
+     refreshActions();filename.setText("اختيار ملف صوتي");filename.setOnClickListener(v->picker(AUDIO));
     }
    });}
   });

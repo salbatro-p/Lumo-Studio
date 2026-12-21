@@ -53,10 +53,13 @@
       "effort": "متوسط",
       "environment": "هاتف",
       "depends_on": [],
-      "status": "ready",
+      "status": "active",
       "outcome": "سيناريو آلي يفتح الصوت ويغيّر الشخصية والخلفية ويرجع وكيعاود التشغيل. الأزرار اللي ما متاحةش كتشرح السبب.",
       "acceptance": "نديرو 20 دورة على Samsung SM‑M127F، فيها اتصال ومقاطعة وقفل الشاشة. خاص كل دورة تسالي بلا تجمّد أو ضياع للتعديل.",
-      "evidence": []
+      "evidence": [
+        "docs/quality/LM-001.md",
+        "Lumo2/test/evidence/LM-001-replay.log"
+      ]
     },
     {
       "id": "LM-002",

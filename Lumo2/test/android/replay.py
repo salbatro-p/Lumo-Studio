@@ -1,45 +1,52 @@
+"""Build an isolated LM-001 APK. Never install over the editor or reuse its data."""
+import argparse
 from pathlib import Path
 import shutil
-src=Path("Lumo2"); copy=Path("snow/replay")
-copy.mkdir(exist_ok=True)
-for name in ['build.sh','assets','src','res','AndroidManifest.xml']:
- a=src/name;b=copy/name
- if a.is_dir():shutil.copytree(a,b,dirs_exist_ok=True)
- else:shutil.copy2(a,b)
-p=copy/'src/ma/lumo/studio/Main.java'
-s=p.read_text().replace("if(initial)handle(getIntent());",'''if(initial){
-   releaseTrack();
-   Voice shortVoice=new Voice(Arrays.copyOfRange(scene.voice.pcm,4410,4410+44100*2));
-   scene=new Scene(shortVoice,"QA");sound=Sound.make(shortVoice);show(0);
-   gl.postDelayed(this::verifyReplay,700);
-  }''')
-s=s.rstrip()[:-1]+'''
- int runNo=0;
- void verifyReplay(){
-  if(runNo>=6){Log.i("RepeatQA","ALL FINISHED");return;}
-  scene.snow=runNo%2==0;
-  if(runNo==4){jump(880);}
-  if(runNo==5){jump(scene.voice.duration);}
-  Log.i("RepeatQA","start run "+runNo+" "+scene.actor()+" cursor "+ms);
-  play.performClick();
-  gl.postDelayed(new Runnable(){
-   int ticks=0,high=0;boolean paused=false;
-   public void run(){
-    if(++ticks>80){Log.e("RepeatQA","HANG "+runNo);return;}
-    if(playing||resetting){
-     high=Math.max(high,lastFrame);
-     if(runNo==3&&playing&&!paused&&ms>=250&&ms<1700){
-      paused=true;play.performClick();Log.i("RepeatQA","paused at "+ms);
-      gl.postDelayed(()->{play.performClick();gl.postDelayed(this,120);},300);return;
-     }
-     gl.postDelayed(this,100);return;
-    }
-    Log.i("RepeatQA","end run "+runNo+" cursor "+ms+" last "+lastFrame+" high "+high+" fresh "+(sound==null)+" recovered "+recovered);
-    if(ms!=scene.voice.duration||lastFrame<65000||sound!=null){Log.e("RepeatQA","FAILED "+runNo);return;}
-    runNo++;gl.postDelayed(Main.this::verifyReplay,250);
-   }
-  },100);
- }
-}
-'''
-p.write_text(s)
+import subprocess
+import tempfile
+import xml.etree.ElementTree as ET
+
+TEST = Path(__file__).resolve().parent
+APP = TEST.parents[1]
+ANDROID = "http://schemas.android.com/apk/res/android"
+ET.register_namespace("android", ANDROID)
+
+
+def build(manual):
+    suffix = "preview" if manual else "replay"
+    package = "ma.lumo.studio." + suffix
+    output = APP / "out" / ("LM-001-" + suffix + ".apk")
+    output.parent.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.parent) as folder:
+        root = Path(folder)
+        for name in ("src", "assets", "res"):
+            shutil.copytree(APP / name, root / name)
+        shutil.copy2(APP / "build.sh", root)
+        manifest = ET.parse(APP / "AndroidManifest.xml")
+        top = manifest.getroot()
+        top.set("package", package)
+        app = top.find("application")
+        app.set(f"{{{ANDROID}}}label", "LUMO · " + suffix)
+        activity = app.find("activity")
+        activity.set(f"{{{ANDROID}}}name", "ma.lumo.studio.Main")
+        # Keep the launcher. Do not intercept links, shares or text intended for 2.0.
+        for intent in activity.findall("intent-filter"):
+            if intent.find("action").get(f"{{{ANDROID}}}name") != "android.intent.action.MAIN":
+                activity.remove(intent)
+        if not manual:
+            shutil.copy2(TEST / "ReplayTest.java", root / "src/ma/lumo/studio")
+            ET.SubElement(top, "instrumentation", {
+                f"{{{ANDROID}}}name": "ma.lumo.studio.ReplayTest",
+                f"{{{ANDROID}}}targetPackage": package,
+            })
+        manifest.write(root / "AndroidManifest.xml", encoding="utf-8")
+        subprocess.run(["bash", "build.sh"], cwd=root, check=True)
+        apk, = (root / "out").glob("LUMO-*.apk")
+        shutil.copy2(apk, output)
+    print(output)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--manual", action="store_true", help="Private phone build without instrumentation")
+    build(parser.parse_args().manual)

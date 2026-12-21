@@ -7,7 +7,36 @@ public final class Checks {
  static int n=0;
  static void check(boolean cond,String name){if(!cond)throw new AssertionError(name);n++;}
  static void reject(Scene s,String str){boolean failed=false;try{new Scene(s).commands(str,0);}catch(Exception e){failed=true;}check(failed,"reject "+str);}
+ // LM-001. Exact playback-head sequences independent of Android scheduling.
+ static void playback(){
+  int end=Voice.SR*2,offset=Voice.SR*880/1000;
+  for(int origin:new int[]{0,offset}){
+   PlaybackClock clock=new PlaybackClock(offset,end,origin,0);
+   check(clock.update(origin+4410,100)==PlaybackClock.Step.PLAYING&&clock.positionMs()==980,"seek");
+   check(clock.update(origin+end-offset,1120)==PlaybackClock.Step.FINISHED&&clock.positionMs()==2000,"seek end");
+  }
+  PlaybackClock relative=new PlaybackClock(offset,end,offset,0);
+  check(relative.update(4410,100)==PlaybackClock.Step.PLAYING&&relative.positionMs()==980,"reset after seek");
+  check(relative.update(2205,120)==PlaybackClock.Step.PLAYING&&relative.positionMs()==980,"cursor never rewinds");
+  for(int start:new int[]{0,end-4410}){
+   int limit=start==0?Voice.SR/5:end;
+   PlaybackClock shortTail=new PlaybackClock(start,limit,0,0);
+   check(shortTail.update(0,250)==PlaybackClock.Step.PLAYING,"LM-001 no progress cannot mean completion");
+   check(shortTail.update(0,1501)==PlaybackClock.Step.STALLED,"recover a silent stall");
+   PlaybackClock retry=new PlaybackClock(start,limit,0,1502);
+   check(retry.update(limit-start,1752)==PlaybackClock.Step.FINISHED,"fresh attempt completes");
+  }
+  PlaybackClock parked=new PlaybackClock(0,end,0,0);
+  check(parked.update(end-4410,1900)==PlaybackClock.Step.PLAYING,"last 100 ms");
+  check(parked.update(end-4410,2130)==PlaybackClock.Step.FINISHED,"drained counter parked");
+  PlaybackClock reset=new PlaybackClock(0,end,0,0);
+  reset.update(end-4410,1900);
+  check(reset.update(0,2000)==PlaybackClock.Step.FINISHED,"drained counter reset");
+  PlaybackClock loop=new PlaybackClock(offset,offset+Voice.SR,0,0);
+  check(loop.update(Voice.SR+441,1010)==PlaybackClock.Step.FINISHED&&loop.positionMs()==1880,"loop end");
+ }
  public static void main(String[] args)throws Exception{
+  playback();
   byte[] b=Files.readAllBytes(Paths.get("assets/burak.pcm"));short[] x=new short[b.length/2];
   ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(x);
   Voice v=new Voice(x);Scene s=new Scene(v,"Burak");s.demo(new String(Files.readAllBytes(Paths.get("assets/burak.txt")),"UTF-8"));
