@@ -34,6 +34,8 @@ public final class ProjectTest extends Instrumentation {
    editor=(Main)startActivitySync(new Intent(ctx,Main.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
    ready();
    if(phase.equals("prepare"))prepare();
+   else if(phase.equals("upgrade"))upgrade();
+   else if(phase.equals("protected"))protectedCopy();
    else if(phase.equals("interrupt"))interrupt();
    else if(phase.equals("restore"))restore();
    else throw new AssertionError("phase");
@@ -48,7 +50,8 @@ public final class ProjectTest extends Instrumentation {
   old.snow=true;old.theme=1;old.zoom=.5f;old.add(new Scene.Cue(500,150,-1,6,1));
   ByteBuffer b=ByteBuffer.allocate(2*pcm.length).order(ByteOrder.LITTLE_ENDIAN);b.asShortBuffer().put(pcm);
   try(FileOutputStream out=ctx.openFileOutput("clip2.raw",0)){out.write(b.array());}
-  require(ctx.getSharedPreferences("lumo",0).edit().putString("active",old.pack(true).put("key","clip2").toString()).commit(),"seed");
+  org.json.JSONObject legacy=old.pack(true);legacy.remove("language");
+  require(ctx.getSharedPreferences("lumo",0).edit().putString("active",legacy.put("key","clip2").toString()).commit(),"seed");
  }
  void require(boolean ok,String message){if(!ok)throw new AssertionError(message);}
  void ui(Runnable task){
@@ -139,6 +142,36 @@ public final class ProjectTest extends Instrumentation {
   require(Arrays.equals(store.open(4).scene.voice.guess,editor.scene.voice.guess),"cached prediction");
   require(store.list().size()==4&&store.start().id==4,"selection");
   log.append("picker + share, same name MP3 x2, trim, copy, rename, framing and cached prediction OK\n");
+ }
+ // Upgrade the four projects created by LM-002, without clearing the test package.
+ void upgrade()throws Exception{
+  require(editor.projects.list().size()==4,"project count");
+  if(editor.project.id!=1)open("lesson.mp3");
+  checkLegacy();
+  require(editor.scene.lockCount()==0&&editor.scene.language.equals("und"),"prior project defaults");
+  open("الحلقة الرابعة");
+  require(editor.ms==470&&editor.scene.lockCount()==0&&editor.scene.language.equals("und"),"old copy");
+  ui(()->{
+   Scene changed=new Scene(editor.scene);changed.language="ar";
+   changed.add(new Scene.Cue(470,100,-1,6,1,true));editor.apply(changed);
+  });
+  flush();
+  require(editor.projects.start().scene.lockCount()==1,"durable lock");
+  log.append("LM-004 previous library and 2.0 defaults OK, saved lock and language in copy\n");
+ }
+ void protectedCopy()throws Exception{
+  require(editor.project.id==4&&editor.ms==470&&editor.scene.language.equals("ar"),"language and cursor");
+  Scene.Cue lock=editor.scene.manualAt(470);
+  require(lock!=null&&lock.locked&&lock.shape==6,"protected correction across process exit");
+  Scene source=editor.projects.open(3).scene;
+  require(source.lockCount()==0&&source.language.equals("und"),"source unaffected");
+  ui(()->{
+   Scene clean=new Scene(editor.scene);clean.toggleLock(lock);
+   clean.cues.removeIf(c->c.shape>=0);clean.language="und";editor.apply(clean);
+  });
+  flush();
+  require(editor.projects.start().scene.lockCount()==0,"unlocked copy saved");
+  log.append("LM-004 independent lock, cursor and language after process exit OK\n");
  }
  void interrupt()throws Exception{
   require(editor.project.id==4&&editor.ms==470,"before interruption");

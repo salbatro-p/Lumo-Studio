@@ -1,4 +1,10 @@
-# LUMO Studio 2.0 verification
+# LUMO Studio verification
+
+## Private 2.1 preview
+
+See the [LM-003 to LM-007 report](../docs/quality/STUDIO-21.md) for current results, test APK isolation, commands and open hardware checks. The editor requires approval before applying each new command from a watched document. The automatic watch behavior described below belongs to 2.0.
+
+## 2.0 baseline
 
 Tests used an Android 9 API 28 x86_64 emulator running in software, not a physical phone. Playback speed on hardware, MP3 decoder behavior, H.264 support and audio latency can vary. The development APK has no native ABI-specific libraries. Android 8 or newer is required. Signing was verified with Android Build Tools using APK Signature Schemes v2 and v3.
 

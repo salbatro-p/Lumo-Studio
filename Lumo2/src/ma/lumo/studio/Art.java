@@ -122,6 +122,11 @@ class Art extends Activity {
   editor.addView(d.shade,F,F);d.shade.requestFocus();
  }
  @Override public void onBackPressed(){if(activeSheet!=null)closeSheet();else super.onBackPressed();}
+ CheckBox check(LinearLayout p,String label){
+  CheckBox b=new CheckBox(this);b.setText(label);b.setTextColor(TXT);b.setTextSize(14);
+  b.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);b.setButtonTintList(android.content.res.ColorStateList.valueOf(MINT));
+  b.setMinHeight(dp(46));put(p,b,W);return b;
+ }
  void note(LinearLayout p,String text){TextView t=txt(text,13,FAINT,false,R);t.setLineSpacing(dp(2),1);pad(t,0,6);put(p,t,W);}
  void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
  static String time(int ms){return String.format(Locale.US,"%02d:%02d.%02d",ms/60000,ms/1000%60,ms/10%100);}

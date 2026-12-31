@@ -69,7 +69,14 @@ public final class Checks {
   playback();
   byte[] b=Files.readAllBytes(Paths.get("assets/burak.pcm"));short[] x=new short[b.length/2];
   ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(x);
+  StudioChecks.run(x);
+  ExportChecks.run();
   Voice v=new Voice(x);Scene s=new Scene(v,"Burak");s.demo(new String(Files.readAllBytes(Paths.get("assets/burak.txt")),"UTF-8"));
+  StudioChecks.demoPlan(s);
+  LipReview report=new LipReview(s);
+  check(report.covered>0&&report.covered<v.duration/2,"timed lesson review stays selective");
+  System.out.printf(Locale.US,"LM-003 timed lesson: %d marks, %d/%d ms unique windows (unlabelled)%n",
+   report.marks.size(),report.covered,v.duration);
   Voice.Mouth m=new Voice.Mouth();
   int[] silence={0,374,1606,2080,2914,3568,6602,7183,7736,8049,10950,11555,13290,13577,15582,16287,18921,19459,20884,21167,22990,23312,25918,26533,27190,28269,28565,28864,30321,30699,31411,31644,32843,33137};
   int tested=0,open=0,closed=0,active=0,mbp=0,frames=0;
@@ -114,6 +121,7 @@ public final class Checks {
   check(count>2&&count<24,"suggestions");check(suggestion.suggest()==0,"suggestion overlap");
   new Acoustic(Files.newInputStream(Paths.get("assets/voice.bin"))).analyze(v);
   Scene auto=new Scene(v,"acoustic");int quiet=0,lip=0;
+  StudioChecks.reviewPauses(auto,silence);
   for(int i=0;i<silence.length;i+=2)for(int t=silence[i]+35;t<silence[i+1]-35;t+=10){
    v.sample(t,auto,m);check(m.gap==0,"without text");quiet++;
   }

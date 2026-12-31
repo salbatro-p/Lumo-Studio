@@ -13,19 +13,29 @@ final class Voice {
  final float[] db,env,peak;
  final int[] guess;
  final float base;
- Voice(short[] x) {
+ Voice(short[] x){this(x,null);}
+ // Saved recordings already have one prediction per hop. Rebuild the waveform
+ // and silence gate, without running the six frequency filters again.
+ Voice(short[] x,byte[] saved) {
   if(x.length<SR/5||x.length>SR*90)throw new IllegalArgumentException("0.2–90 s");
   pcm=x;duration=(int)(1000L*x.length/SR); n=(x.length+HOP-1)/HOP;
+  if(saved!=null&&saved.length!=n)throw new IllegalArgumentException("Invalid prediction count");
   db=new float[n];env=new float[n];peak=new float[n];guess=new int[n];
   float[] e=new float[6],lo=new float[6],k=new float[6];
   for(int a=0;a<6;a++)k[a]=1-(float)exp(-2*PI*new int[]{125,420,900,1600,2950,6600}[a]/SR);
   for(int i=0;i<n;i++){
    Arrays.fill(e,0);float power=0,p=0;int b=i*HOP,end=min(x.length,b+HOP),cross=0;
    for(int j=b;j<end;j++){
-    float v=x[j]/32768f,hp=0;power+=v*v;p=max(p,abs(v));if(j>0&&((x[j]^x[j-1])<0))cross++;
+    float v=x[j]/32768f,hp=0;power+=v*v;p=max(p,abs(v));
+    if(saved!=null)continue;
+    if(j>0&&((x[j]^x[j-1])<0))cross++;
     for(int a=0;a<6;a++){float f=lo[a]+=k[a]*(v-lo[a]);float y=f-hp;hp=f;e[a]+=y*y;}
    }
    peak[i]=p;db[i]=10*(float)log10(power/(end-b)+1e-10);
+   if(saved!=null){
+    if(saved[i]<0||saved[i]>=SHAPES.length)throw new IllegalArgumentException("Invalid prediction");
+    guess[i]=saved[i];continue;
+   }
    int type;
    if(cross>68 && e[5]>e[2]*1.2f)type=8;
    else if(cross>48&&e[5]>e[3])type=7;
@@ -115,10 +125,8 @@ final class Voice {
   int raw=index(ms);m.silence=ms<0||ms>=duration||silent(raw,scene.gate);
   if(m.silence){m.rest(0);return;}
   int i=index(ms+scene.lead);
-  int explicit=-1;
-  for(int j=scene.cues.size()-1;j>=0;j--){
-   Scene.Cue c=scene.cues.get(j);if(c.shape>=0&&ms>=c.at&&ms<c.at+c.length){explicit=c.shape;break;}
-  }
+  Scene.Cue manual=scene.manualAt(ms);
+  int explicit=manual==null?-1:manual.shape;
   int sel=explicit>=0?explicit:(ms+scene.lead<0||ms+scene.lead>=duration||silent(i,scene.gate))?0:shape(i,scene);
   if(sel==0||sel==6){m.rest(sel);return;}
   float sum=0,jaw=0,width=0,teeth=0,round=0,tongue=0,power=0;

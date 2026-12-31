@@ -6,7 +6,8 @@ final class Camera {
  static float half(boolean snow,float ratio,float zoom){
   float near=base(snow,ratio);
   if(zoom>=1)return near/zoom;
-  float full=snow?max(1.04f,.635f/ratio):max(4.04f,2.15f/ratio);
+  // LM-005. Leave the outer 5% clear through bows, shrugs and hand sweeps.
+  float full=snow?max(1.135f,.665f/ratio):max(4.23f,2.20f/ratio);
   if(zoom<=.5f)return full*.5f/zoom;
   return near+(full-near)*2*(1-zoom);
  }

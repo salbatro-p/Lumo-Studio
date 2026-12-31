@@ -81,13 +81,9 @@ final class ProjectStore extends SQLiteOpenHelper {
    }
   }
   if(offset!=length)throw new IOException("Incomplete recording");
-  Voice voice=new Voice(pcm);
-  if(guesses.length!=voice.n)throw new IOException("Invalid prediction count");
-  for(int i=0;i<voice.n;i++){
-   if(guesses[i]<0||guesses[i]>=Voice.SHAPES.length)throw new IOException("Invalid prediction");
-   voice.guess[i]=guesses[i];
-  }
-  return voice;
+  if(guesses==null)throw new IOException("Missing predictions");
+  try{return new Voice(pcm,guesses);}
+  catch(IllegalArgumentException bad){throw new IOException("Invalid saved predictions",bad);}
  }
  Project open(long id)throws Exception{
   String sql="SELECT title,recording,scene,at_ms,ratio,exact,duration FROM projects WHERE id=?";

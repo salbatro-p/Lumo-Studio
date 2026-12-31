@@ -31,7 +31,7 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
  final Stage stage=new Stage();final Voice.Mouth probe=new Voice.Mouth();
  volatile Scene scene;volatile int ms;int sw,sh;
  GLSurfaceView gl;AudioTrack sound;
- ProjectStore projects;Project project;ProjectPanel library;Uri pendingAudio;
+ ProjectStore projects;Project project;ProjectPanel library;LipPanel lip;FramePanel frames;Uri pendingAudio;
  boolean playing,busy=true,away,expanded;
  Wave wave;TextView clock,total,filename,shape,mode,motion,magnify;
  Icon play,back,forward,expand;
@@ -42,7 +42,7 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
  static final String EXAMPLE="{\"version\":1,\"cues\":[{\"at\":0,\"action\":\"wave\",\"duration\":1750},{\"at\":250,\"action\":\"smile\",\"duration\":1400}]}";
  public void onCreate(Bundle bundle){
   super.onCreate(bundle);
-  projects=new ProjectStore(this);library=new ProjectPanel(this);ui();
+  projects=new ProjectStore(this);library=new ProjectPanel(this);lip=new LipPanel(this);frames=new FramePanel(this);ui();
   if(bundle!=null){output=bundle.getInt("output",1);chroma=bundle.getInt("chroma",2);pending=bundle.getString("pending","");fullHD=bundle.getBoolean("hd");limit=bundle.getInt("limit");fps=bundle.getInt("fps",30);}
   load(true,projects::start);
  }
@@ -58,7 +58,7 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
   }}
  protected void onPause(){away=true;stop();save();gl.onPause();super.onPause();}
  protected void onResume(){super.onResume();away=false;gl.onResume();gl.requestRender();}
- protected void onDestroy(){disconnect();if(movie!=null)movie.cancel=true;releaseTrack();reader.shutdownNow();work.execute(projects::close);super.onDestroy();}
+ protected void onDestroy(){frames.cancel();disconnect();if(movie!=null)movie.cancel=true;releaseTrack();reader.shutdownNow();work.execute(projects::close);super.onDestroy();}
  void ui(){
   LinearLayout root=col();root.setBackgroundColor(BG);root.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
   int px=dp(14);root.setPadding(px,0,px,0);
@@ -121,6 +121,7 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
   add(actions,prev,52,46,0);gap(actions,8);play=icon(9,"تشغيل",INK,27,MINT,this::toggle);add(actions,play,54,54,0);gap(actions,8);
   Icon next=icon(8,"تقدم 33 ms",TXT,22,0,()->jump(ms+33));next.setOnLongClickListener(v->{if(readyForTap())jump(scene.voice.duration);return true;});
   add(actions,next,52,46,0);fill(actions,new Space(this));add(actions,forward,42,46,0);
+  put(root,lip.strip,106);
   LinearLayout library=col();strip=library;put(root,library,106);
   LinearLayout title=row();put(library,title,32);
   TextView edit=txt("تعديل المسار",13,MINT,true,L);tap(edit,0,9,()->{if(readyForTap())sequence();});add(title,edit,W,F,0);
@@ -139,13 +140,14 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
  void togglePreview(){
   expanded=!expanded;
   int visibility=expanded?View.GONE:View.VISIBLE;
-  strip.setVisibility(visibility);
+  (lip.active()?lip.strip:strip).setVisibility(visibility);
   tabs.setVisibility(visibility);
   expand.set(expanded?18:11);
   expand.setContentDescription(expanded?"إظهار أدوات التعديل":"توسيع المعاينة");
  }
  @Override public void onBackPressed(){
   if(activeSheet==null&&expanded)togglePreview();
+  else if(activeSheet==null&&lip.active()){stop();lip.leave();}
   else super.onBackPressed();
  }
  void tool(String label,int ix,int color,Runnable run){
@@ -193,9 +195,7 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
   int visibleShape(int t){
    Scene s=scene;Voice v=s.voice;
    if(t>=v.duration||v.silent(v.index(t),s.gate))return 0;
-   for(int i=s.cues.size()-1;i>=0;i--){
-    Scene.Cue cue=s.cues.get(i);if(cue.shape>=0&&cue.at<=t&&t<cue.at+cue.length)return cue.shape;
-   }
+   Scene.Cue manual=s.manualAt(t);if(manual!=null)return manual.shape;
    int look=t+s.lead;return look<0||look>=v.duration||v.silent(v.index(look),s.gate)?0:v.shape(v.index(look),s);
   }
   protected void onDraw(Canvas canvas){
@@ -228,9 +228,10 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
    }
    for(Scene.Cue c:scene.cues){
     float l=max(0,(c.at-start)*k),r=min(w,(c.at+c.length-start)*k);if(r<=l)continue;
-    p.setColor(c.move<0?CYAN:accents[c.move%4]);float y=h*(c.move<0?.96f:.85f);
+    p.setColor(c.locked?PEACH:c.move<0?CYAN:accents[c.move%4]);float y=h*(c.move<0?.96f:.85f);
     canvas.drawRoundRect(l,y-dp(2),max(l+dp(1),r-1),y+dp(2),dp(2),dp(2),p);
    }
+   lip.draw(canvas,p,start,span,w,h);
    p.setColor(TXT);float head=(ms-start)*k;canvas.drawLine(head,dp(4),head,h-dp(3),p);canvas.drawCircle(head,dp(5),dp(4),p);
   }
   public boolean onTouchEvent(MotionEvent e){
@@ -308,8 +309,8 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
   playing=false;play.set(9);play.setContentDescription("تشغيل");gl.setKeepScreenOn(false);
  }
  void isolate(int focus){
-  stop();int duration=scene.voice.duration;loopFrom=min(max(0,duration-1600),max(0,focus-700));loopTo=min(duration,loopFrom+1600);
-  scale=duration>50000?64:duration>12000?16:4;magnify.setText(scale+"×");show(loopFrom);toggle();toast("تكرار المقطع. اضغط على توقيف للرجوع");
+  stop();int duration=scene.voice.duration;loopFrom=LipReview.start(duration,focus);loopTo=min(duration,loopFrom+LipReview.WINDOW);
+  scale=duration>50000?64:duration>12000?16:4;magnify.setText(scale+"×");show(loopFrom);toggle();if(!lip.active())toast("تكرار المقطع. اضغط على توقيف للرجوع");
  }
  void jump(int pos){if(readyForTap()){stop();show(pos);save();}}
  void toggle(){
@@ -317,7 +318,8 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
   if(!requestPlaybackFocus()){
    stop();toast("الصوت مشغول حالياً. جرّب التشغيل من بعد");return;
   }
-  if(ms>=scene.voice.duration-5)show(0);
+  if(lip.active())lip.resume();
+  else if(ms>=scene.voice.duration-5)show(0);
   recovered=false;startAudio();
  }
  void startAudio(){
@@ -352,12 +354,13 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
 
  void apply(Scene next){
   if(!ready())return;
+  lip.leave();
   if(past.size()>=50)past.removeFirst();past.addLast(scene);future.clear();scene=next;refresh();save();
  }
  void history(boolean redo){
   ArrayDeque<Scene> src=redo?future:past;
   if(!ready()||src.isEmpty()){toast(historyHint(redo));return;}
-  stop();(redo?past:future).addLast(scene);scene=src.removeLast();refresh();save();
+  stop();lip.leave();(redo?past:future).addLast(scene);scene=src.removeLast();refresh();save();
  }
  void insert(int i){
   if(!readyForTap())return;
@@ -382,7 +385,11 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
  }
  void problem(Exception e){
   Log.w("Lumo","operation",e);
-  toast(e instanceof IllegalArgumentException&&e.getMessage()!=null?e.getMessage():e instanceof JSONException?"راجع تنسيق JSON والحقول المطلوبة":"تعذّرت قراءة الملف. جرّب صيغة أخرى");
+  toast(explanation(e));
+ }
+ String explanation(Exception e){
+  if(e instanceof NumberFormatException)return "راجع التوقيت والأرقام فالأمر";
+  return e instanceof IllegalArgumentException&&e.getMessage()!=null?e.getMessage():e instanceof JSONException?"راجع تنسيق JSON والحقول المطلوبة":"تعذّرت قراءة الملف. جرّب صيغة أخرى";
  }
  String filename(Uri uri){
   try(Cursor c=getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){
@@ -393,14 +400,16 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
  void lesson(boolean raw){
   load(false,()->{
    Scene next=raw?new Scene(Sound.analyze(this,Sound.fromBytes(Sound.read(getAssets().open("burak.pcm"),Voice.SR*180))),"Burak  ·  Auto"):Sound.demo(this);
+   next.language="tr";
    return new Project(0,raw?Project.NEW:Project.DEMO,next.name,next,0,0,false);
   });
  }
  void resumeCommand(){
   if(!pending.isEmpty()){String text=pending;pending="";assistant(text);}
  }
- void load(boolean initial,Source source){
-  stop();
+ void load(boolean initial,Source source){load(initial,source,null);}
+ void load(boolean initial,Source source,Scene transfer){
+  stop();lip.leave();
   Project previous=scene==null?null:snapshot();
   busy=true;filename.setText("فتح المشروع…");refreshActions();
   work.execute(()->{
@@ -423,6 +432,7 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
      scale=1;magnify.setText("1×");refresh();
      if(initial)handle(getIntent());
      if(pendingAudio!=null){Uri uri=pendingAudio;pendingAudio=null;library.choose(uri);}
+     else if(transfer!=null&&transfer.lockCount()>0)lip.transfer(transfer);
      else if(!initial)resumeCommand();
     });
    }catch(Exception e){
@@ -476,6 +486,9 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
   put(p,b,38);return value;
  }
  int[] choose(LinearLayout p,String[] labels,int index,int columns){
+  return choose(p,labels,index,columns,null);
+ }
+ int[] choose(LinearLayout p,String[] labels,int index,int columns,java.util.function.IntConsumer changed){
   int[] value={index};TextView[] cells=new TextView[labels.length];LinearLayout bar=null;
   Runnable refresh=()->{for(int i=0;i<cells.length;i++){
    cells[i].setTextColor(i==value[0]?MINT:TXT);cells[i].setBackground(box(i==value[0]?0xff253a31:SUB,12,i==value[0]?MINT:0));}};
@@ -483,7 +496,7 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
    int f=i;if(i%columns==0){bar=row();put(p,bar,42);}
    else gap(bar,5);
    TextView cell=cells[i]=txt(labels[i],14,TXT,true,C);
-   cell.setOnClickListener(a->{value[0]=f;refresh.run();});fill(bar,cell);
+   cell.setOnClickListener(a->{value[0]=f;refresh.run();if(changed!=null)changed.accept(f);});fill(bar,cell);
    if(i%columns==columns-1||i==labels.length-1)gap(p,6);
   }
   refresh.run();return value;
@@ -565,6 +578,7 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
   note(b,"اختَر الكادر باش تشوف نفس الجزء اللي غادي يظهر فالفيديو. المساحة السوداء خارج الكادر ما كتخرجش معاه.");
   String[] names={"مربّع   1:1","عمودي   9:16","أفقي   16:9"};
   for(int i=0;i<3;i++){int id=i;put(b,btn(names[i],format==i&&exact?MINT:SUB,format==i&&exact?INK:TXT,()->{setFrame(id,true);d.dismiss();}),46);gap(b,7);}
+  put(b,btn("فحص الكادر الحالي",SUB,MINT,()->{d.dismiss();frames.inspect(false);}),47);gap(b,7);
   put(b,btn("ملء مساحة المحرر",SUB,CYAN,()->{setFrame(format,false);d.dismiss();}),46);open(d);
  }
  void help(){
@@ -587,6 +601,10 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
  void lips(){
   stop();Sheet d=sheet("مزامنة الشفاه");LinearLayout p=body(d);
   note(p,"المصدر الحالي • "+scene.method+"     |     ضبط تلقائي للصمت "+round(scene.voice.base)+" dB");
+  put(p,btn("مراجعة المقاطع المشكوك فيها",MINT,INK,()->{d.dismiss();lip.review();}),47);
+  gap(p,7);LinearLayout tools=row();put(p,tools,46);
+  fill(tools,btn("إعادة التحليل",SUB,TXT,()->{d.dismiss();lip.analyze();}));gap(tools,8);
+  fill(tools,btn("أقفال الشفاه   ·   "+scene.lockCount(),SUB,CYAN,()->{d.dismiss();lip.locks();}));gap(p,8);
   int[] offset=slider(p,"تقديم حركة الفم",-300,300,scene.lead,"ms");
   int[] gain=slider(p,"فتحة الفم",35,165,round(scene.gain*100),"%");
   int[] gate=slider(p,"عتبة الصمت",-68,-18,round(scene.gate),"dB");
@@ -613,7 +631,8 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
   int[] type=choose(p,Voice.SHAPES,probe.shape,4);
   note(p,"REST إغلاق هادئ، و MBP ضمّ الشفتين. O و U للتدوير، و FV للشفة مع الأسنان.");
   int[] length=slider(p,"المدة",30,650,100,"ms");
-  put(p,btn("إضافة التصحيح",MINT,INK,()->{try{Scene a=new Scene(scene);a.add(new Scene.Cue(ms,length[0],-1,type[0],1));apply(a);d.dismiss();if(probe.silence&&type[0]!=0)toast("التصحيح محفوظ. إغلاق الفم عند الصمت عنده الأولوية");}catch(Exception e){problem(e);}}),48);open(d);
+  CheckBox protect=check(p,"قفل التصحيح بعد الإضافة");
+  put(p,btn("إضافة التصحيح",MINT,INK,()->{try{Scene a=new Scene(scene);Scene.Cue cue=new Scene.Cue(ms,min(length[0],a.voice.duration-ms),-1,type[0],1,protect.isChecked());a.add(cue);apply(a);d.dismiss();if(LipPanel.quietConflict(a,cue))toast("التصحيح محفوظ. إغلاق الفم عند الصمت عنده الأولوية");}catch(Exception e){problem(e);}}),48);open(d);
  }
  void sequence(){
   stop();Sheet d=sheet("مسار الحركات");LinearLayout p=body(d);note(p,"اضغط على حركة لتعديل وقتها وقوتها. اضغط على زر التشغيل بجانبها للمعاينة.");
@@ -628,10 +647,10 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
    LinearLayout line=row();put(p,line,53);line.setBackground(box(SUB,14,0));
    add(line,icon(9,"معاينة",MINT,19,0,()->{jump(c.at);d.dismiss();toggle();}),42,45,0);
    LinearLayout details=row();fill(line,details);tap(details,0,10,()->{d.dismiss();edit(c);});
-   add(details,txt(time(c.at),12,FAINT,true,L),79,F,0);fill(details,txt(c.name(),14,TXT,true,R));gap(details,8);add(details,new Icon(c.move>=0?30+c.move:2,22,c.move>=0?VIOLET:CYAN),28,38,0);
-   add(line,icon(19,"حذف",PEACH,18,0,()->{Scene s=new Scene(scene);s.cues.remove(c);apply(s);d.dismiss();sequence();}),44,45,0);gap(p,5);
+   add(details,txt(time(c.at),12,FAINT,true,L),79,F,0);fill(details,txt(c.name()+(c.locked?" · مقفول":""),14,c.locked?PEACH:TXT,true,R));gap(details,8);add(details,new Icon(c.move>=0?30+c.move:2,22,c.move>=0?VIOLET:CYAN),28,38,0);
+   add(line,icon(19,"حذف",PEACH,18,0,()->{if(c.locked){toast("فك القفل قبل الحذف");return;}Scene s=new Scene(scene);s.cues.remove(c);apply(s);d.dismiss();sequence();}),44,45,0);gap(p,5);
   }
-  if(!sorted.isEmpty())put(p,btn("إزالة الحركات والتصحيحات",SUB,PEACH,()->{Scene a=new Scene(scene);a.cues.clear();apply(a);d.dismiss();}),48);
+  if(!sorted.isEmpty())put(p,btn("إزالة الحركات والتصحيحات غير المقفولة",SUB,PEACH,()->{Scene a=new Scene(scene);a.cues.removeIf(c->!c.locked);apply(a);d.dismiss();}),48);
   open(d);
  }
  void newMove(){
@@ -641,6 +660,14 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
  }
  void edit(Scene.Cue cue){
   Sheet d=sheet(cue.name());LinearLayout p=body(d);
+  if(cue.shape>=0){
+   note(p,time(cue.at)+"   –   "+time(cue.at+cue.length));
+   if(LipPanel.quietConflict(scene,cue))note(p,"السكون كيسد الفم فجزء من هاد التصحيح.");
+   put(p,btn(cue.locked?"فك القفل":"قفل التصحيح",SUB,PEACH,()->{
+    try{Scene next=new Scene(scene);next.toggleLock(cue);apply(next);d.dismiss();lip.locks();}catch(Exception e){problem(e);}
+   }),46);
+   if(cue.locked){note(p,"فك القفل باش تقدر تبدّل التوقيت أو تمسح التصحيح.");open(d);return;}
+  }
   note(p,"وقت البداية بالميلي ثانية، بين 0 و "+(scene.voice.duration-30));
   EditText at=field(p,"0",String.valueOf(cue.at),1);at.setInputType(InputType.TYPE_CLASS_NUMBER);gap(p,7);
   int[] len=slider(p,"المدة",30,max(cue.length,cue.move<0?1000:6000),cue.length,"ms");
@@ -687,7 +714,7 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
      if(retries>0){retries=0;linkTag.setText("●  ربط مباشر  ×");}
      if(away||!ready()||activeSheet!=null||!hasWindowFocus()||incoming.equals(lastMessage))return;
      lastMessage=incoming;if(incoming.isEmpty()){linkTag.setText("●  ربط مباشر  ×");return;}
-     try{Director d=new Director(scene,ms,incoming);runPlan(d);linkTag.setText("●  ربط مباشر  ×");}
+     try{Director d=new Director(scene,ms,incoming);stop();review(d.scene,incoming,d);linkTag.setText("●  ربط مباشر  ×");}
      catch(Exception e){linkTag.setText("خطأ في الأمر  ×");problem(e);}
     });
    });
@@ -697,8 +724,8 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
   Sheet d=sheet("تحكّم من ملف");LinearLayout p=body(d);
   note(p,"مناسب لـ Dot أو أي أداة كتقدر تعدّل نفس الملف. التطبيق كيقرا ملف واحد باختيارك وهو مفتوح فالواجهة.");
   note(p,"1   جهّز ملف TXT أو JSON يقدر المساعد يعدّلو. خليه فارغ أو كتب فيه أمر بحال Snow | 0 wave | play");
-  note(p,"2   اختَر الملف هنا. أول أمر والتغييرات اللي من بعد غادي يتطبّقو تلقائياً كل ثانيتين تقريباً. بدّل المحتوى فبلاصتو، بلا ما تحذف الملف.");
-  note(p,"3   رجع للمحرر باش تشوف التغيير. التصدير كيحتاج اختيارك لمكان الحفظ. الربط كيسالي عند تبديل المشروع أو إغلاق التطبيق أو الضغط على ×.");
+  note(p,"2   اختَر الملف هنا. كل أمر جديد غادي يبان للمراجعة قبل التطبيق. كنقراو الملف كل ثانيتين تقريباً. بدّل المحتوى فبلاصتو، بلا ما تحذف الملف.");
+  note(p,"3   راجع التغيير واضغط تطبيق الأوامر. التصدير كيحتاج اختيارك لمكان الحفظ. الربط كيسالي عند تبديل المشروع أو إغلاق التطبيق أو الضغط على ×.");
   note(p,"استعمل غير ملف كتثق فيه. الأوامر تقدر تبدل المشهد والحركات، وتقدر تتراجع من السهم.");
   put(p,btn(watch==null?"اختيار الملف وتفعيل الربط":"قطع الربط",MINT,INK,()->{
     d.dismiss();if(watch!=null)disconnect();else picker(BRIDGE);
@@ -706,6 +733,26 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
  }
  void copy(String value){
   ClipboardManager cb=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);cb.setPrimaryClip(ClipData.newPlainText("LUMO",value));toast("تم النسخ");
+ }
+ void capabilityCard(String draft){
+  Sheet d=sheet("بطاقة القدرات");LinearLayout p=body(d);
+  note(p,"اختَر لغة التسجيل. البطاقة كتبيّن الحركات والمدة والأقفال. ما كنشاركوش الصوت أو اسم الملف.");
+  Scene card=new Scene(scene);
+  TextView preview=txt("",13,TXT,false,L);preview.setTextDirection(View.TEXT_DIRECTION_LTR);
+  preview.setBackground(box(BG,12,EDGE));pad(preview,12,12);
+  boolean[] consent={false};
+  Runnable update=()->preview.setText(Capabilities.card(card,ms,consent[0]));
+  choose(p,Capabilities.LABELS,Capabilities.index(card.language),3,k->{card.language=Capabilities.CODES[k];update.run();});
+  CheckBox include=check(p,"إضافة النص المنطوق لهاد النسخة فقط");
+  if(scene.script.isEmpty()){include.setEnabled(false);include.setText("ما كاينش نص مضاف لهاد التسجيل");}
+  include.setOnCheckedChangeListener((b,checked)->{consent[0]=checked;update.run();});
+  update.run();
+  put(p,btn("نسخ البطاقة",MINT,INK,()->{
+   if(!card.language.equals(scene.language))apply(card);
+   copy(preview.getText().toString());d.dismiss();assistant(draft);
+  }),47);
+  gap(p,8);put(p,btn("رجوع للطلب",SUB,CYAN,()->{d.dismiss();assistant(draft);}),44);
+  gap(p,10);put(p,preview,W);open(d);
  }
  void fromAI(String value){
   Sheet d=sheet("من المساعد إلى LUMO");LinearLayout p=body(d);
@@ -720,7 +767,8 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
  void assistant(String value){
   stop();Sheet d=sheet("المساعد والتحكّم");LinearLayout p=body(d);
   EditText[] draft=new EditText[1];put(p,btn("بديت من المساعد؟   •   طريقة الربط",SUB,CYAN,()->{d.dismiss();fromAI(draft[0].getText().toString());}),44);
-  note(p,"1   انسخ الطلب لـ ChatGPT أو Dot وزِد عليه شنو بغيتي الشخصية تدير. الطلب فيه توقيت الكلام والنص اللي دخلتيه إن وُجد، بلا الملف الصوتي.");
+  gap(p,8);put(p,btn("بطاقة القدرات",SUB,MINT,()->{d.dismiss();capabilityCard(draft[0].getText().toString());}),45);
+  note(p,"1   الطلب فيه المدة وتوقيت الكلام والأقفال. النص اختياري فبطاقة القدرات. الصوت ما كيتصيفطش.");
   LinearLayout r=row();put(p,r,45);
   fill(r,btn("نسخ الطلب",VIOLET,INK,()->copy(Director.request(scene,ms))));gap(r,7);
   fill(r,btn("مشاركة الطلب",SUB,TXT,()->{
@@ -730,6 +778,13 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
   note(p,"2   لصق الجواب هنا، أو شاركو من التطبيق الآخر إلى LUMO Studio. تقدر حتى تكتب سطر بسيط. التوقيت بالثواني.");
   EditText b=draft[0]=field(p,"Snow | 0 wave | 2 nod | play",value,3);
   b.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_LTR);b.setFilters(new InputFilter[]{new InputFilter.LengthFilter(1000000)});
+  TextView issue=txt("",14,PEACH,true,R);issue.setVisibility(View.GONE);
+  issue.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);pad(issue,0,8);put(p,issue,W);
+  b.addTextChangedListener(new android.text.TextWatcher(){
+   public void onTextChanged(CharSequence s,int start,int before,int count){issue.setVisibility(View.GONE);}
+   public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+   public void afterTextChanged(android.text.Editable s){}
+  });
   LinearLayout q=row();gap(p,7);put(p,q,44);
   fill(q,btn("ملف",SUB,TXT,()->{d.dismiss();picker(PLAN);}));gap(q,6);
   fill(q,btn("مثال",SUB,TXT,()->b.setText(scene.voice.duration>6000?Director.EXAMPLE:"Snow | 0 wave | play")));gap(q,6);
@@ -741,7 +796,7 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
    try{
     String data=b.getText().toString().trim();
     Director plan=new Director(scene,ms,data);d.dismiss();review(plan.scene,data,plan);
-   }catch(Exception e){problem(e);}
+   }catch(Exception e){issue.setText(explanation(e));issue.setVisibility(View.VISIBLE);}
   }),47);
   gap(p,8);put(p,btn("اختيار صوت جديد مع الاحتفاظ بالأمر",SUB,TXT,()->{
    String raw=b.getText().toString().trim();if(raw.isEmpty()){toast("لصق الأمر أولاً");return;}
@@ -847,15 +902,19 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
    if(choice==3)chroma=keyColor[0]+2;
   };
   if(raster){gap(p,8);put(p,btn("معاينة الكادر في المحرّر",SUB,CYAN,()->{prepare.run();d.dismiss();}),45);}
-  gap(p,8);put(p,btn("اختيار مكان الحفظ",MINT,INK,()->{
-   prepare.run();d.dismiss();
+  gap(p,8);put(p,btn(raster?"فحص الكادر قبل الحفظ":"اختيار مكان الحفظ",MINT,INK,()->{
+   prepare.run();d.dismiss();if(raster)frames.inspect(true);else pickDestination();
+  }),49);
+  gap(p,8);put(p,btn("تغيير الصيغة",SUB,TXT,()->{d.dismiss();exportSheet();}),43);
+  note(p,choice<2?"خاص برنامج كيدعم GLB مع حركة المجسّم والوجه. الخامات ممكن تختلف حسب البرنامج.":"خلّي التطبيق مفتوح حتى يكمل الحفظ. جرّب 3 ثوانٍ قبل تصدير مقطع طويل.");open(d);
+ }
+
+ void pickDestination(){
+   int choice=output;
    String tag=choice==1?"-3D":choice==2?"-PNG":"";
    Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(MIME[choice])
     .putExtra(Intent.EXTRA_TITLE,scene.actor()+tag+"-"+fps+"fps-"+System.currentTimeMillis()+EXT[choice]);
    try{startActivityForResult(i,VIDEO);}catch(Exception e){toast("تحتاج إلى تطبيق الملفات");}
-  }),49);
-  gap(p,8);put(p,btn("تغيير الصيغة",SUB,TXT,()->{d.dismiss();exportSheet();}),43);
-  note(p,choice<2?"خاص برنامج كيدعم GLB مع حركة المجسّم والوجه. الخامات ممكن تختلف حسب البرنامج.":"خلّي التطبيق مفتوح حتى يكمل الحفظ. جرّب 3 ثوانٍ قبل تصدير مقطع طويل.");open(d);
  }
 
  void render(Uri uri){
@@ -871,27 +930,39 @@ public final class Main extends Art implements GLSurfaceView.Renderer {
   TextView cancel=btn("إلغاء",SUB,PEACH,()->{job.cancel=true;label.setText("جاري الإلغاء");});put(p,cancel,43);
   d.shade.setKeepScreenOn(true);overlay(d.shade,p,302,W,C,0,0);open(d);
   work.execute(()->{
-   File f=new File(getCacheDir(),"movie-"+System.currentTimeMillis()+EXT[kind]);boolean success=false;
+   File f=new File(getCacheDir(),"movie-"+System.currentTimeMillis()+EXT[kind]);
+   String[] stage={""};String details=null;
    try{
-    Movie.Progress cb=n->runOnUiThread(()->{if(!job.cancel){bar.setProgress(n);label.setText(n+" %");}});
+    Movie.Progress cb=n->runOnUiThread(()->{if(!job.cancel){bar.setProgress(n*85/100);label.setText("التصيير   "+n+" %");}});
     if(kind<2)ModelExport.render(this,snapshot,f,kind==1,speed,duration,job,cb);
     else if(alpha)LayerExport.render(this,snapshot,f,w,h,speed,duration,job,cb);
     else job.render(this,snapshot,f,w,h,speed,duration,cb);
-    if(!job.cancel){
-     runOnUiThread(()->{cancel.setEnabled(false);cancel.setVisibility(View.INVISIBLE);label.setText("حفظ الملف…");});
-     try(InputStream src=new FileInputStream(f);OutputStream out=getContentResolver().openOutputStream(uri,"w")){
-      if(out==null||f.length()==0)throw new IOException("empty");
-      byte[] b=new byte[131072];for(int n;(n=src.read(b))>=0;)out.write(b,0,n);out.flush();
-     }
-     success=true;
-    }
-   }catch(Exception|OutOfMemoryError e){Log.e("Lumo","save",e);}finally{f.delete();}
-   final boolean ok=success;
+    ExportCheck expected=new ExportCheck(snapshot,w,h,speed,duration,()->job.cancel);
+    details=Delivery.publish(getContentResolver(),uri,f,kind,expected,value->{
+     stage[0]=value;
+     runOnUiThread(()->{if(!job.cancel){
+      bar.setProgress(value.equals(Delivery.READ)?97:value.equals(Delivery.WRITE)?93:86);
+      label.setText(value);
+     }});
+    });
+   }catch(Exception|OutOfMemoryError e){if(!job.cancel)Log.w("Lumo","export "+stage[0],e);}
+   finally{f.delete();}
+   String verified=details;
    runOnUiThread(()->{
     if(isDestroyed())return;busy=false;movie=null;d.dismiss();refresh();
-    if(!ok){toast(job.cancel?"تلغى التصدير. ممكن يبقى ملف فارغ فمكان الحفظ":"تعذّر التصدير. تحقّق من المساحة وجرّب مدة أقصر");return;}
+    if(job.cancel){toast("تلغى التصدير. ممكن يبقى ملف ناقص فمكان الحفظ");return;}
+    if(verified==null){
+     Sheet issue=sheet("التصدير ما تكملش");LinearLayout body=body(issue);
+     String why=stage[0].equals(Delivery.READ)?"ما قدرناش نأكدو تطابق الملف بعد الحفظ. جرّب مجلّد محلي كيسمح بالقراءة.":
+      stage[0].equals(Delivery.WRITE)?"تعذّر حفظ النسخة كاملة. تأكّد من المساحة أو بدّل المجلّد.":
+      stage[0].equals(Delivery.VALIDATE)?"الملف ما اجتازش فحص المحتوى. جرّب مدة أقصر أو صيغة أخرى.":
+      "تعذّر التصيير. تأكّد من المساحة وجرّب مدة أقصر.";
+     note(body,why+" ممكن يبقى ملف فارغ أو ناقص. ما تعتمدش عليه قبل التحقق.");
+     put(body,btn("مراجعة إعدادات التصدير",MINT,INK,()->{issue.dismiss();exportOptions(kind);}),48);open(issue);return;
+    }
     Sheet done=sheet("جاهز • "+EXPORT[kind]);LinearLayout b=body(done);
     note(b,filename(uri)+"\n"+(kind<2?snapshot.actor():w+" × "+h)+"    •    "+speed+" fps");
+    note(b,verified);
     note(b,"تقدر تشارك الملف أو تفتحو من تطبيق الملفات. فحزمة 3D فك الضغط وركّب الصوت من أول فريم.");
     put(b,btn("مشاركة الملف",MINT,INK,()->{
      Intent share=new Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM,uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);

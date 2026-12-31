@@ -73,8 +73,9 @@ final class Director {
   int motion=Scene.move(word);
   if(motion==-1)for(int j=0;j<Scene.SHORT.length;j++)if(normalize(Scene.SHORT[j]).equals(word)||normalize(Scene.AR[j]).equals(word))motion=j;
   int mouth=word.startsWith("mouth ")?Scene.id(word.substring(6)):-1;
-  Scene.check(motion>=0||mouth>=0,"أمر غير معروف • "+word.substring(0,Math.min(27,word.length())));
+  if(motion<0&&mouth<0)throw new IllegalArgumentException(Capabilities.unknown(word));
   int duration=m.group(3)==null?(motion<0?100:Scene.duration(motion)):millis(m.group(3));
+  Scene.check(at<=scene.voice.duration-30,"التوقيت خارج التسجيل. آخر بداية ممكنة "+Capabilities.seconds(scene.voice.duration-30)+" ثانية");
   scene.add(new Scene.Cue(at,duration,motion,mouth,1));changed=true;
  }
  int start(Scene before,int cursor){
@@ -93,6 +94,6 @@ final class Director {
     if(end-start>=90)quiet.append(String.format(Locale.US," %.2f-%.2f",start*.001,end*.001));start=-1;
    }
   }
-  return "Create one line of LUMO Studio commands for this audio. No explanations. Times in seconds from clip start. Duration "+s.voice.duration/1000.0+" s. Current actor "+s.actor()+". Approximate spoken spans"+quiet+". Start with Snow or Lumo. Use | between commands. Time then action then optional duration in seconds. Avoid overlaps of two arm gestures. Use only "+String.join(", ",Scene.MOVES)+". Optional full for head-to-toe, or zoom 30 to zoom 145. Optional background space, sunset, green or magenta. End with play. Leave automatic lips unchanged. Example syntax only (adapt to duration): "+EXAMPLE+(s.script.isEmpty()?"":"\nSpoken text for context: "+s.script)+"\nMy direction: ";
+  return Capabilities.card(s,at,false)+"\nApproximate spoken spans in seconds:"+quiet+". Avoid simultaneous arm gestures.\nMy direction: ";
  }
 }

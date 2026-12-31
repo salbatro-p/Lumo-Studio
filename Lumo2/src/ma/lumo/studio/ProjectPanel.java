@@ -100,11 +100,12 @@ final class ProjectPanel {
   m.gap(p,8);
   m.put(p,m.btn("نسخة بحركات المشروع",SUB,CYAN,()->start(d,uri,m.snapshot())),49);
   m.note(p,"نحتافظو بالشخصية والكادر والخلفية والحركات اللي كتدخل فمدة التسجيل. تصحيحات الشفاه كتبقى مع الصوت الأصلي.");
+  if(m.scene.lockCount()>0)m.note(p,"مع النسخة غادي تراجع الأقفال قبل ما تنقلها للصوت الجديد.");
   d.done=m::resumeCommand;m.open(d);
  }
  private void start(Sheet d,Uri uri,Project template){
   d.done=null;d.dismiss();
-  m.load(false,()->Project.imported(Sound.decode(m,uri),m.filename(uri),template));
+  m.load(false,()->Project.imported(Sound.decode(m,uri),m.filename(uri),template),template==null?null:template.scene);
   m.filename.setText("تحليل النطق…");
  }
 }

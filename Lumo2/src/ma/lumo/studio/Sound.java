@@ -21,7 +21,7 @@ final class Sound {
  }
  static Scene demo(Context c)throws Exception{
   Voice v=new Voice(fromBytes(read(c.getAssets().open("burak.pcm"),RATE*180)));
-  Scene scene=new Scene(v,"Burak  ·  Türkçe");scene.demo(Stage.read(c.getAssets(),"burak.txt"));return scene;
+  Scene scene=new Scene(v,"Burak  ·  Türkçe");scene.language="tr";scene.demo(Stage.read(c.getAssets(),"burak.txt"));return scene;
  }
  // Read-only 2.0 import. Leave the old preferences and the last complete raw file intact.
  static Scene legacy(Context c,JSONObject o)throws Exception{
@@ -41,22 +41,34 @@ final class Sound {
  // Stream a single audio track to mono 44.1 kHz. No storage or internet permission needed.
  static Voice decode(Context ctx,Uri uri)throws Exception{
   Scene.check(uri!=null&&"content".equals(uri.getScheme()),"اختر ملفا من الجهاز");
-  MediaExtractor ex=new MediaExtractor();MediaCodec codec=null;
+  MediaExtractor ex=new MediaExtractor();
   try{
    ex.setDataSource(ctx,uri,null);
+   Samples out=readAudio(ex,RATE*90,()->false);
+   return analyze(ctx,Arrays.copyOf(out.buffer,out.used));
+  }finally{ex.release();}
+ }
+ // Share the decoder with LM-006. Reopening an export must not run inference again.
+ static Samples readAudio(MediaExtractor ex,int capacity,ExportCheck.Cancel cancel)throws Exception{
+  MediaCodec codec=null;
+  try{
    int ix=0;while(ix<ex.getTrackCount()&&!ex.getTrackFormat(ix).getString(MediaFormat.KEY_MIME).startsWith("audio/"))ix++;
    Scene.check(ix<ex.getTrackCount(),"لا يوجد مسار صوتي");
    ex.selectTrack(ix);MediaFormat in=ex.getTrackFormat(ix);
    if(in.containsKey(MediaFormat.KEY_DURATION))Scene.check(in.getLong(MediaFormat.KEY_DURATION)<=90100000,"أقصى مدة 90 ثانية");
    String mime=in.getString(MediaFormat.KEY_MIME);
-   Samples out=new Samples();out.configure(in);
+   Samples out=new Samples(capacity);out.configure(in);
    if(mime.equals("audio/raw")){
     ByteBuffer b=ByteBuffer.allocateDirect(524288);
-    while(true){b.clear();int n=ex.readSampleData(b,0);if(n<0)break;b.position(0);b.limit(n);out.consume(b);if(!ex.advance())break;}
+    while(true){
+     if(cancel.stopped())throw new InterruptedIOException();
+     b.clear();int n=ex.readSampleData(b,0);if(n<0)break;b.position(0);b.limit(n);out.consume(b);if(!ex.advance())break;
+    }
    }else{
     codec=MediaCodec.createDecoderByType(mime);codec.configure(in,null,null,0);codec.start();
     MediaCodec.BufferInfo info=new MediaCodec.BufferInfo();boolean eos=false;int idle=0;
     while(true){
+     if(cancel.stopped())throw new InterruptedIOException();
      if(!eos){int id=codec.dequeueInputBuffer(10000);if(id>=0){
        ByteBuffer b=codec.getInputBuffer(id);b.clear();int n=ex.readSampleData(b,0);
        if(n<0){codec.queueInputBuffer(id,0,0,0,4);eos=true;}
@@ -71,11 +83,12 @@ final class Sound {
      }else if(++idle>400)throw new IOException("تعذر فك الصوت");
     }
    }
-   return analyze(ctx,Arrays.copyOf(out.buffer,out.used));
-  }finally{ex.release();if(codec!=null)codec.release();}
+   return out;
+  }finally{if(codec!=null)codec.release();}
  }
  static class Samples {
-  short[] buffer=new short[RATE*90];int used,rate,ch,format;float prev;double index;
+  final short[] buffer;int used,rate,ch,format;float prev;double index;
+  Samples(int capacity){buffer=new short[capacity];}
   void configure(MediaFormat f){
    rate=f.getInteger(MediaFormat.KEY_SAMPLE_RATE);ch=f.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
    format=f.containsKey(MediaFormat.KEY_PCM_ENCODING)?f.getInteger(MediaFormat.KEY_PCM_ENCODING):2;

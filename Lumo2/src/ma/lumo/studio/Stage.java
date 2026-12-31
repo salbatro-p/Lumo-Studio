@@ -9,6 +9,7 @@ import static java.lang.Math.*;
 
 /** A single deterministic rig for both the preview and the MediaCodec input surface. */
 final class Stage {
+ static final int HEAD_W=100,HEAD_H=68;
  static final int SKIN=0x80c252,EAR=0x63a34a,SUIT=0x143756,INK=0x0b253a,TRIM=0x38a7ac,EMIT=0x9effdb;
  interface Capture {void take(float[] m,int color,int kind);}
  Capture capture;
@@ -70,7 +71,7 @@ final class Stage {
  void init(AssetManager assets){
   this.assets=assets;snow=null;sky=link(assets,"sky");program=link(assets,"mesh");uFrame=glGetUniformLocation(sky,"frame");
   uModel=loc("model");uNormal=loc("normalM");uColor=loc("color");uKind=loc("kind");uCam=loc("cam");uLip=loc("lip");uEye=loc("gaze");uExp=loc("emotion");
-  head=new Mesh(100,68,true);ball=new Mesh(32,24,false);detail=new Mesh(16,12,false);
+  head=new Mesh(HEAD_W,HEAD_H,true);ball=new Mesh(32,24,false);detail=new Mesh(16,12,false);
   quad=buf(new float[]{-1,-1,1,-1,-1,1,1,1});
  }
  int loc(String s){return glGetUniformLocation(program,s);}

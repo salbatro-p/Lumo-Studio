@@ -155,7 +155,7 @@ final class Movie {
   Surface surface=null;
   try{
    mux=new MediaMuxer(output.getAbsolutePath(),MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
-   audio(scene.voice.pcm,ms>=scene.voice.duration?scene.voice.pcm.length:(int)(ms*(long)Voice.SR/1000));
+   audio(scene.voice.pcm,ExportCheck.samples(scene.voice,ms));
    if(cancel)return;
    Scene.check(audio>=0&&!packets.isEmpty(),"AAC");
    MediaFormat f=MediaFormat.createVideoFormat("video/avc",w,h);
