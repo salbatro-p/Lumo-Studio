@@ -4,20 +4,28 @@ import org.json.*;
 import static java.lang.Math.*;
 
 final class Scene {
+ static final String ACOUSTIC="تحليل الصوت";
  static final String[] MOVES={"wave","nod","shake","explain","point","shrug","bow","smile","blink","wink","surprise","left","right","emphasis","welcome","think"};
  static final String[] AR={"تلويح","إيماء","رفض","شرح","إشارة","حيرة","انحناء","ابتسامة","رمشة","غمزة","دهشة","نظر لليسار","نظر لليمين","تأكيد","ترحيب","تفكير"};
  static final String[] SHORT={"لوح","أومئ","ارفض","اشرح","أشر","احتَر","انحن","ابتسم","ارمش","اغمز","اندهش","يسار","يمين","أكد","رحب","فكر"};
  static final String[] TR={"selam","onay","hayır","anlat","işaret","şaşır","eğil","gülümse","kırp","göz kırp","şaşkın","sol","sağ","vurgu","hoş geldin","düşün"};
  static class Cue {
-  final int at,length,move,shape;final float amount;
-  Cue(int at,int length,int move,int shape,float amount){this.at=at;this.length=length;this.move=move;this.shape=shape;this.amount=amount;}
+  final int at,length,move,shape;final float amount;final boolean locked;
+  Cue(int at,int length,int move,int shape,float amount){this(at,length,move,shape,amount,false);}
+  Cue(int at,int length,int move,int shape,float amount,boolean locked){
+   this.at=at;this.length=length;this.move=move;this.shape=shape;this.amount=amount;
+   this.locked=locked&&shape>=0;
+  }
+  boolean covers(int ms){return ms>=at&&ms<at+length;}
+  boolean overlaps(Cue other){return at<other.at+other.length&&other.at<at+length;}
+  Cue lock(boolean value){return new Cue(at,length,move,shape,amount,value);}
   String name(){return move>=0?AR[move]:Voice.SHAPES[shape];}
   JSONObject pack()throws JSONException{
    return new JSONObject().put("at",at).put("duration",length).put(move>=0?"action":"mouth",move>=0?MOVES[move]:Voice.SHAPES[shape]).put("strength",(double)Math.round(amount*100)/100);
   }
  }
  final Voice voice;
- String name,method="تلقائي",script="";
+ String name,method="تلقائي",script="",language="und";
  int[] track;
  float gain=1,gate,zoom=1;int lead=0,theme=0;
  boolean auto=true,snow=false;
@@ -29,7 +37,7 @@ final class Scene {
  }
  ArrayList<Cue> cues=new ArrayList<>();
  Scene(Voice v,String name){voice=v;this.name=name;gate=v.base;}
- Scene(Scene a){voice=a.voice;snow=a.snow;name=a.name;method=a.method;script=a.script;gain=a.gain;gate=a.gate;zoom=a.zoom;lead=a.lead;theme=a.theme;auto=a.auto;track=a.track;cues=new ArrayList<>(a.cues);}
+ Scene(Scene a){voice=a.voice;language=a.language;snow=a.snow;name=a.name;method=a.method;script=a.script;gain=a.gain;gate=a.gate;zoom=a.zoom;lead=a.lead;theme=a.theme;auto=a.auto;track=a.track;cues=new ArrayList<>(a.cues);}
  static int move(String str){
   for(int i=0;i<MOVES.length;i++)if(MOVES[i].equalsIgnoreCase(str)||AR[i].equals(str)||SHORT[i].equals(str)||TR[i].equalsIgnoreCase(str))return i;
   return -1;
@@ -37,11 +45,45 @@ final class Scene {
  static int id(String x){for(int i=0;i<Voice.SHAPES.length;i++)if(Voice.SHAPES[i].equalsIgnoreCase(x))return i;return -1;}
  static void check(boolean condition,String message){if(!condition)throw new IllegalArgumentException(message);}
  static int duration(int m){return m==8?210:m==9?380:m==1||m==2||m==13?1000:m==0?2100:1700;}
- void add(Cue c){
+ // LM-004. Only the local editor can lock, unlock or delete a protected correction.
+ int lockCount(){int n=0;for(Cue c:cues)if(c.locked)n++;return n;}
+ void toggleLock(Cue cue){
+  int index=cues.indexOf(cue);
+  check(index>=0&&cue.shape>=0,"اختَر تصحيحاً للفم");
+  if(!cue.locked)checkOverlap(cue);
+  cues.set(index,cue.lock(!cue.locked));
+ }
+ void checkOverlap(Cue cue){
+  for(Cue other:cues)if(other.locked&&other.overlaps(cue))
+   throw new IllegalArgumentException("كاين تصحيح مقفول فهاد المدة. فك القفل أولاً");
+ }
+ Cue manualAt(int ms){
+  Cue newest=null;
+  for(int j=cues.size()-1;j>=0;j--){
+   Cue cue=cues.get(j);if(cue.shape<0||!cue.covers(ms))continue;
+   if(cue.locked)return cue;
+   if(newest==null)newest=cue;
+  }
+  return newest;
+ }
+ void reanalyze(int[] guesses,boolean clearOpen){
+  check(guesses.length==voice.n,"عدد العينات مختلف");
+  int[] next=guesses.clone();
+  for(int i=0;i<next.length;i++){
+   Cue cue=manualAt(i*10-lead);
+   if(cue!=null&&cue.locked)next[i]=track==null?voice.guess[i]:track[i];
+  }
+  // Replace timing only. The owner's transcript remains available for later editing.
+  track=next;method=ACOUSTIC;
+  if(clearOpen)cues.removeIf(c->c.shape>=0&&!c.locked);
+ }
+ void add(Cue c){add(c,false);}
+ private void add(Cue c,boolean restoring){
   check(c.at>=0&&c.at<=voice.duration-30,"التوقيت خارج التسجيل");
   check(c.length>=30&&c.length<=90000&&c.amount>=0&&c.amount<=1,"راجع المدة أو قوة الحركة");
   check(cues.size()<500,"الحد 500 حركة");
-  cues.add(new Cue(c.at,min(voice.duration-c.at,c.length),c.move,c.shape,c.amount));
+  if(c.shape>=0&&(!restoring||c.locked))checkOverlap(c);
+  cues.add(new Cue(c.at,min(voice.duration-c.at,c.length),c.move,c.shape,c.amount,c.locked));
  }
  void demo(String times)throws Exception{
   int[] t=Voice.empty(voice.n);
@@ -100,7 +142,8 @@ final class Scene {
   }
   check(used>0,"لا توجد حروف");track=t;method=words?"كلمات":"حروف";script="";
  }
- void commands(String data,int current)throws Exception{
+ void commands(String data,int current)throws Exception{commands(data,current,false);}
+ private void commands(String data,int current,boolean restoring)throws Exception{
   String value=data.trim(); check(value.length()>0&&value.length()<=1000000,"أدخل نصا أو خطة أصغر");
   int n=move(value);
   if(n>=0){add(new Cue(current,duration(n),n,-1,1));return;}
@@ -120,13 +163,19 @@ final class Scene {
   else if(json.has("original_words"))timed(json.getJSONArray("original_words"),true);
   else if(json.has("text")){script=json.getString("text");check(script.length()<=10000,"النص طويل");track=script.isEmpty()?null:voice.align(script,gate);method=track==null?"تلقائي":"نص تقديري";}
   if(json.has("cues")){
-   JSONArray arr=json.getJSONArray("cues");check(arr.length()<=500,"الحد 500 حركة");if(json.optBoolean("replace",false))cues.clear();
+   JSONArray arr=json.getJSONArray("cues");check(arr.length()<=500,"الحد 500 حركة");if(json.optBoolean("replace",false))cues.removeIf(c->!c.locked);
    for(int j=0;j<arr.length();j++){
     JSONObject o=arr.getJSONObject(j);int at=finite(o.getDouble("at"));
     int mo=move(o.optString("action","")),shape=id(o.optString("mouth",""));
-    check(o.has("action")!=o.has("mouth")&&(mo>=0||shape>=0),"أمر غير معروف في السطر "+(j+1));
+    check(o.has("action")!=o.has("mouth"),"اختَر حركة واحدة أو تصحيح فم في السطر "+(j+1));
+    if(mo<0&&shape<0)throw new IllegalArgumentException(Capabilities.unknown(o.has("mouth")?"mouth "+o.getString("mouth"):o.getString("action")));
     int len=o.has("duration")?finite(o.getDouble("duration")):mo>=0?duration(mo):110;
-    add(new Cue(at,len,mo,shape,(float)(o.has("strength")?o.getDouble("strength"):1)));
+    if(!restoring&&shape>=0&&json.optBoolean("replace",false)){
+     boolean retained=false;
+     for(Cue c:cues)if(c.locked&&c.at==at&&c.length==len&&c.shape==shape){retained=true;break;}
+     if(retained)continue;
+    }
+    add(new Cue(at,len,mo,shape,(float)(o.has("strength")?o.getDouble("strength"):1),restoring&&o.optBoolean("locked",false)),restoring);
    }
   }
  }
@@ -134,22 +183,30 @@ final class Scene {
   Scene out=new Scene(this);out.cues.clear();
   for(Cue c:cues){
    int length=min(c.length,duration-c.at);
-   if(length>=30)out.cues.add(new Cue(c.at,length,c.move,c.shape,c.amount));
+   if(length>=30)out.cues.add(new Cue(c.at,length,c.move,c.shape,c.amount,c.locked));
   }
   return out;
  }
  JSONObject pack(boolean full)throws JSONException{
   JSONObject o=new JSONObject().put("version",1).put("character",snow?"snow":"lumo").put("background",theme).put("zoom",zoom).put("replace",true);
-  JSONArray a=new JSONArray();for(Cue c:cues)a.put(c.pack());o.put("cues",a);
+  JSONArray a=new JSONArray();
+  for(Cue c:cues){
+   JSONObject cue=c.pack();
+   if(full&&c.locked)cue.put("locked",true);
+   a.put(cue);
+  }
+  o.put("cues",a);
   if(full){
-   o.put("name",name).put("gain",gain).put("lead",lead).put("gate",gate).put("theme",theme).put("zoom",zoom).put("auto",auto).put("method",method).put("script",script);
+   o.put("language",language).put("name",name).put("gain",gain).put("lead",lead).put("gate",gate).put("theme",theme).put("zoom",zoom).put("auto",auto).put("method",method).put("script",script);
    if(track!=null){StringBuilder b=new StringBuilder();for(int x:track)b.append((char)(65+x));o.put("track",b.toString());}
   }
   return o;
  }
  void restore(JSONObject o)throws Exception{
-  commands(o.toString(),0);gain=(float)o.getDouble("gain");lead=o.getInt("lead");gate=(float)o.getDouble("gate");theme=o.getInt("theme");zoom=(float)o.getDouble("zoom");auto=o.getBoolean("auto");method=o.getString("method");script=o.getString("script");
-  if(o.has("track")){String s=o.getString("track");check(s.length()==voice.n,"ملف مختلف");track=new int[voice.n];for(int i=0;i<voice.n;i++)track[i]=s.charAt(i)-65;}
+  language=o.optString("language","und");
+  if(!language.matches("und|ar|fr|tr|en|es"))language="und";
+  commands(o.toString(),0,true);gain=(float)o.getDouble("gain");lead=o.getInt("lead");gate=(float)o.getDouble("gate");theme=o.getInt("theme");zoom=(float)o.getDouble("zoom");auto=o.getBoolean("auto");method=o.getString("method");script=o.getString("script");
+  if(o.has("track")){String s=o.getString("track");check(s.length()==voice.n,"ملف مختلف");track=new int[voice.n];for(int i=0;i<voice.n;i++){track[i]=s.charAt(i)-65;check(track[i]>=-1&&track[i]<Voice.SHAPES.length,"مسار الشفاه غير صالح");}}
  }
  void actions(int ms,float[] values) {
   Arrays.fill(values,0);

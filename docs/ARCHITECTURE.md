@@ -7,8 +7,12 @@
 | فتح الصوت وربط واجهة Android | [Main](../Lumo2/src/ma/lumo/studio/Main.java) و[Sound](../Lumo2/src/ma/lumo/studio/Sound.java) | فك التسجيل، حفظ المشهد واستعادة حالة التشغيل بعد المقاطعة |
 | مكتبة الحلقات | [Project](../Lumo2/src/ma/lumo/studio/Project.java) و[ProjectStore](../Lumo2/src/ma/lumo/studio/ProjectStore.java) و[ProjectPanel](../Lumo2/src/ma/lumo/studio/ProjectPanel.java) | هوية الحلقة، ترحيل 2.0، استعادة آخر حفظ مكتمل وعزل النسخ |
 | استخراج ملامح النطق | [Acoustic](../Lumo2/src/ma/lumo/studio/Acoustic.java) و[Voice](../Lumo2/src/ma/lumo/studio/Voice.java) | صوت أحادي 44100 Hz، خطوة 10 ms، أولوية الصمت على فتح الفم |
+| مراجعة الشفاه | [LipReview](../Lumo2/src/ma/lumo/studio/LipReview.java) و[LipPanel](../Lumo2/src/ma/lumo/studio/LipPanel.java) | كشف المقاطع دون تعديل، تكرار محدود، حماية الأقفال ومراجعة نقلها |
+| طلب المساعد | [Capabilities](../Lumo2/src/ma/lumo/studio/Capabilities.java) | اختيار النص لنسخة واحدة، اقتراح الاسم الصحيح، موافقة المستخدم على التطبيق |
 | الخط الزمني والتوجيه | [Scene](../Lumo2/src/ma/lumo/studio/Scene.java) و[Director](../Lumo2/src/ma/lumo/studio/Director.java) | فصل قراءة الأمر عن تنفيذ التعديل، وتثبيت وحدة الوقت |
 | الحركة والمعاينة | [Stage](../Lumo2/src/ma/lumo/studio/Stage.java) و[Snow](../Lumo2/src/ma/lumo/studio/Snow.java) و[Camera](../Lumo2/src/ma/lumo/studio/Camera.java) و[Art](../Lumo2/src/ma/lumo/studio/Art.java) | حدود الوجه والكادر والتحويل بين الشخصيتين |
+| فحص الكادر | [FrameScan](../Lumo2/src/ma/lumo/studio/FrameScan.java) و[FramePanel](../Lumo2/src/ma/lumo/studio/FramePanel.java) | أزمنة الإخراج، مراجعة كامل الجسم أو الرأس، معاينة أضيق هامش |
+| التحقق من الحفظ | [ExportCheck](../Lumo2/src/ma/lumo/studio/ExportCheck.java) و[Delivery](../Lumo2/src/ma/lumo/studio/Delivery.java) | فحص الصيغة وإعادة قراءة الوجهة قبل إظهار المشاركة |
 | التصدير | [Glb](../Lumo2/src/ma/lumo/studio/Glb.java) و[ModelExport](../Lumo2/src/ma/lumo/studio/ModelExport.java) و[LayerExport](../Lumo2/src/ma/lumo/studio/LayerExport.java) و[Movie](../Lumo2/src/ma/lumo/studio/Movie.java) | التوقيت نفسه في المعاينة والملف. تبقى خلفية العرض خارج GLB وPNG الشفاف |
 
 ## قواعد التعامل مع الزمن
@@ -16,6 +20,10 @@
 - خط المشهد بالميلي ثانية. الأوامر النصية بالثواني. حقول at وduration وseek في JSON v1 بالميلي ثانية. توقيت الكلمات والحروف الأصلي بالثواني حسب [العقد الحالي](../Lumo2/README.md).
 - عند إعادة التشغيل يجب ألا تعيد نتيجة قديمة من مسار الصوت تشغيل مشهد استبدله المستخدم. اختبر الضغط السريع، الرجوع للخلف، التبديل أثناء التشغيل والرجوع من الخلفية.
 - تبديل الشخصية لا يبدّل التسجيل. زمن المؤشر يتبع الحلقة المفتوحة.
+
+## حدود التعديل والتحقق في معاينة 2.1
+
+يشرح [القرار 0003](decisions/0003-studio-checks.md) فصل التصحيح عن التنبؤ وفصل القفل الداخلي عن خطة المساعد. يبقى الصوت مع تسجيله، ويمرّ تغيير المشهد من أوامر متبادلة عبر مراجعة المستخدم. يفحص المحرّر الكادر عند أزمنة التصيير، ويفحص الملف المولّد ثم يطابقه مع الوجهة. راجع [التجارب والقيود](quality/STUDIO-21.md).
 
 ## مكتبة LM-002 تحت المراجعة
 

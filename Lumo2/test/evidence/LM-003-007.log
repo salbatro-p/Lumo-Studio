@@ -1,0 +1,200 @@
+LUMO Studio | private 2.1 candidate | LM-003 through LM-007
+31 Dec 2026 (Europe/Istanbul). Android 9, API 28 x86 emulator, 480x960, software renderer.
+No Samsung SM-M127F run. No human duration or missed-error comparison.
+Reference commit 42f651432360780e7feff44527cad088dd9221eb.
+
+--- Before the changes | reference reproduction ---
+Before LM-004. mouth corrections before=1 after JSON replace=0
+Before LM-007. request includes transcript without opt-in=true
+Before LM-007. typo: أمر غير معروف • wvae
+Before LM-006. saved=16 bytes; success sheet=true
+
+--- During development | controlled negative cases before their fixes ---
+Timed lesson, first prototype: 42 marks, 32800/33137 ms of unique windows.
+Exception in thread "main" java.lang.AssertionError: acoustic predictions are not text requests to open in silence
+Intentional silent scene with animated wave accepted
+Studio FAIL java.lang.AssertionError: AAC replaced by silence
+
+--- JVM | deterministic fixtures and real local acoustic passes ---
+LM-002 project copy, timing and recording isolation passed
+LM-002 restored predictions, waveform, silence threshold and envelope match through 90 seconds
+LM-003 synthetic fixture: 3/3 target windows, 0 extras, 4800/12000 ms coverage (no human timing)
+LM-004 three real acoustic passes, protected overrides, legacy restore and silence priority OK
+LM-007 opt-in transcript, language, locked spans and typo suggestions OK
+LM-006 failed readback, cancellation, WAV, AAC levels, altered cues, static animation and invalid clock rejected
+LM-003 demo command: rapid change at 810 ms, blocked opening at 1820 ms
+LM-003 timed lesson: 9 marks, 13360/33137 ms unique windows (unlabelled)
+-38.14 dB auto gate. 17 gaps. 0 of 693 probes open in pause interiors
+3314 observations, 968 silent, 2150 open, 196 active MBP
+LM-003 injected openings on acoustic lesson: 17/17 centred in review windows, 54100/563329 ms combined coverage
+Automatic 693 quiet samples, 2122 mouth-open windows, 10 suggested poses
+Actor swap, persistence, plan exchange, multilingual text, silence and framing passed
+Passed 23246 checks
+
+--- LM-002 / LM-004 | upgrade the four previously saved test projects ---
+LM-004 previous library and 2.0 defaults OK, saved lock and language in copy
+LM-002 upgrade PASS
+LM-004 independent lock, cursor and language after process exit OK
+LM-002 protected PASS
+Next process termination is deliberate. It occurs within an open SQLite transaction.
+INSTRUMENTATION_RESULT: shortMsg=Process crashed.
+INSTRUMENTATION_CODE: 0
+12-31 14:32:41.333  6164  6180 I ProjectTest: LM-002 kill inside open transaction
+rollback, selection, both MP3s and legacy after process death OK
+SQLITE_FULL rollback, failed switch, recording count and integrity OK
+LM-002 restore PASS
+
+--- LM-002 | cold start after restoring the 89 s preview project ---
+Repeated am start -W -S on a software emulator, before and after using saved predictions.
+Preview before
+Stopping: ma.lumo.studio.preview
+Starting: Intent { cmp=ma.lumo.studio.preview/ma.lumo.studio.Main }
+Status: timeout
+Activity: ma.lumo.studio.preview/ma.lumo.studio.Main
+WaitTime: 11957
+Complete
+
+Window not exposed to UI automation
+Preview after
+Stopping: ma.lumo.studio.preview
+Starting: Intent { cmp=ma.lumo.studio.preview/ma.lumo.studio.Main }
+Status: timeout
+Activity: ma.lumo.studio.preview/ma.lumo.studio.Main
+WaitTime: 12269
+Complete
+
+89 s test project, cursor 00:45.49 verified, UI visible at poll count 2 elapsed seconds (includes adb overhead) 36.09
+12-31 14:18:37.352  1796  1832 I ActivityManager: Displayed ma.lumo.studio.preview/ma.lumo.studio.Main: +12s986ms
+12-31 14:19:41.737  1796  1832 I ActivityManager: Displayed ma.lumo.studio.preview/ma.lumo.studio.Main: +12s335ms
+The adb display timeout is independent of the separate Voice construction test below.
+
+--- Android instrumentation | isolated ma.lumo.studio.quality ---
+LUMO 2.1 isolated checks 2026-12-31T11:20:06.736209+00:00
+ro.product.model Android SDK built for x86
+ro.build.version.release 9
+ro.build.version.sdk 28
+ro.kernel.qemu 1
+LUMO-2.1-quality.apk 5353c4287abd267a44c8d2a4037089723aff5435d9a120b1d12fd0fe88207bcd
+Running cache
+LM-002 89s voice construction pass 1 originalMs=11241 cachedMs=1943 equal results
+LM-002 89s voice construction pass 2 originalMs=11296 cachedMs=1331 equal results
+Studio cache PASS
+Running lips
+LM-003 review, next, bounded loop, silence and Back OK
+LM-004 lock, undo, 3 acoustic passes, clear, transfer opt-in and SQLite restore OK
+Studio lips PASS
+Running card
+LM-007 language, consent, no filename, valid/invalid commands and live review OK
+Studio card PASS
+Running frames
+LUMO 24 fps ratio 0.563 frames=192 previous=0.0398 margin=0.0605 warnings=0 worst=3583 close=0.0796 suggested=1.45
+LUMO 24 fps ratio 1.000 frames=192 previous=0.0398 margin=0.0605 warnings=0 worst=3583 close=0.0208 suggested=1.25
+LUMO 24 fps ratio 1.778 frames=192 previous=0.0398 margin=0.0605 warnings=0 worst=3583 close=-0.0087 suggested=1.20
+LUMO 30 fps ratio 0.563 frames=240 previous=0.0399 margin=0.0605 warnings=0 worst=3566 close=0.0795 suggested=1.45
+LUMO 30 fps ratio 1.000 frames=240 previous=0.0399 margin=0.0605 warnings=0 worst=3566 close=0.0200 suggested=1.24
+LUMO 30 fps ratio 1.778 frames=240 previous=0.0399 margin=0.0605 warnings=0 worst=3566 close=-0.0094 suggested=1.20
+Snow 24 fps ratio 0.563 frames=192 previous=0.0572 margin=0.0772 warnings=0 worst=3583 close=0.0138 suggested=0.80
+Snow 24 fps ratio 1.000 frames=192 previous=0.0193 margin=0.0596 warnings=0 worst=3583 close=0.0245 suggested=0.83
+Snow 24 fps ratio 1.778 frames=192 previous=0.0193 margin=0.0596 warnings=0 worst=3583 close=0.0080 suggested=0.84
+Snow 30 fps ratio 0.563 frames=240 previous=0.0572 margin=0.0772 warnings=0 worst=3566 close=0.0138 suggested=0.80
+Snow 30 fps ratio 1.000 frames=240 previous=0.0194 margin=0.0596 warnings=0 worst=3566 close=0.0245 suggested=0.83
+Snow 30 fps ratio 1.778 frames=240 previous=0.0194 margin=0.0596 warnings=0 worst=3566 close=0.0095 suggested=0.84
+Studio frames PASS
+Running framing
+LM-005 raster preflight, preview, repair, repeat check and undo OK
+Studio framing PASS
+Running saved
+LM-006 short save, denied readback, simulated ENOSPC after 4096 bytes and cancelled job never show success. Verified GLB enabled sharing.
+Studio saved PASS
+Running audio
+Intentional silent scene with animated wave accepted
+Silent AAC in a spoken scene rejected
+Studio audio PASS
+Running exports
+LUMO-0.glb bytes=1547980 duration=500 frames=15 verified
+short and unreadable providers rejected
+LUMO-1.zip bytes=613710 duration=500 frames=15 verified
+LUMO-2.zip bytes=1591393 duration=500 frames=15 verified
+LUMO-3.mp4 bytes=201724 duration=500 frames=15 verified
+Snow-0.glb bytes=12180712 duration=500 frames=12 verified
+short and unreadable providers rejected
+Snow-1.zip bytes=6310235 duration=500 frames=12 verified
+Snow-2.zip bytes=1327884 duration=500 frames=12 verified
+Snow-3.mp4 bytes=172627 duration=500 frames=12 verified
+Studio exports PASS
+Running reopen
+LUMO-0.glb reopened in new process and checked
+LUMO-1.zip reopened in new process and checked
+LUMO-2.zip reopened in new process and checked
+LUMO-3.mp4 reopened in new process and checked
+Snow-0.glb reopened in new process and checked
+Snow-1.zip reopened in new process and checked
+Snow-2.zip reopened in new process and checked
+Snow-3.mp4 reopened in new process and checked
+Studio reopen PASS
+Automated checks passed. Manual device acceptance still required.
+
+--- Saved files | FFmpeg, FFprobe, PNG and ZIP verification on host ---
+LUMO GLB matches ZIP, both motion plans and WAVs match, 15 RGBA frames, minimum clear border 58/720 px, black/white overlays OK
+LUMO AVC 15 frames / 0.500000 s, AAC 0.510839 s, zero-lag PCM correlation 0.9991
+Snow GLB matches ZIP, both motion plans and WAVs match, 12 RGBA frames, minimum clear border 63/720 px, black/white overlays OK
+Snow AVC 12 frames / 0.500000 s, AAC 0.510839 s, zero-lag PCM correlation 0.9991
+
+--- glTF Validator | errors warnings infos hints and codes ---
+LUMO-0.glb 0 0 0 0 []
+Snow-0.glb 0 0 0 0 []
+
+--- Blender | imported meshes, actions and dynamic facial morphs ---
+IMPORTED LUMO-0.glb 63 meshes 64 actions [('Lips', 8)] [('LUMO Performance_Head', (0.0, 15.0)), ('LUMO Performance_Iris 37', (0.0, 15.0)), ('LUMO Performance_Iris 39', (0.0, 15.0))]
+ANIMATED [('Jaw', 0.624), ('Wide', 0.069), ('Narrow', 1.0), ('Round', 1.0), ('Teeth', 0.402), ('Tongue', 0.621)]
+PASS LUMO-0.glb
+IMPORTED Snow-0.glb 1 meshes 2 actions [('Snow.001', 41)] [('Snow Performance_Armature', (0.0, 15.0)), ('Snow Performance_Snow.001', (0.0, 15.0))]
+ANIMATED [('Opensmile', 0.342), ('Oo', 0.342), ('Uu', 0.873), ('Teethsmile', 0.098), ('Compressed', 0.36), ('Openfrown', 0.114), ('Wave1', 0.695), ('Wave2', 0.569), ('Wave3', 0.096), ('Wave4', 0.809), ('Swing0', 0.659), ('Swing1', 0.995), ('Smile', 0.245)]
+PASS Snow-0.glb
+
+--- LM-001 | replay regression on the same emulator. These times measure progress, not audible latency. ---
+LUMO 2.1 isolated checks 2026-12-31T11:33:34.142792+00:00
+ro.product.model Android SDK built for x86
+ro.build.version.release 9
+ro.build.version.sdk 28
+ro.kernel.qemu 1
+LM-001-replay.apk a5e4edc1fbd04dc575548beb647cad5df0f4c8188a1ea5a48349e7482e11acd1
+Running playback
+Burak opened via audio menu, busy and empty history hints OK
+focus interruption playing=false ms=720
+manual resume OK
+actors, 4 themes, undo/redo, full body and Back OK
+play Snow start=0 firstProgressMs=832 end=2000 headMs=2000 recovered=false
+play LUMO start=0 firstProgressMs=852 end=2000 headMs=2000 recovered=false
+replay Snow start=0 firstProgressMs=821 end=2000 headMs=2000 recovered=false
+replay LUMO start=0 firstProgressMs=1286 end=2000 headMs=2000 recovered=false
+pause Snow start=0 firstProgressMs=1197 end=2000 headMs=2000 recovered=false
+pause LUMO start=0 firstProgressMs=1019 end=2000 headMs=2000 recovered=false
+seek Snow start=880 firstProgressMs=1087 end=2000 headMs=2000 recovered=false
+seek LUMO start=880 firstProgressMs=1030 end=2000 headMs=2000 recovered=false
+tail Snow start=1800 firstProgressMs=631 end=2000 headMs=2000 recovered=false
+tail LUMO start=1800 firstProgressMs=1183 end=2000 headMs=2000 recovered=false
+cancel Snow start=0 firstProgressMs=1302 end=2000 headMs=2000 recovered=false
+cancel LUMO start=0 firstProgressMs=1146 end=2000 headMs=2000 recovered=false
+switch Snow start=0 firstProgressMs=982 end=2000 headMs=2000 recovered=false
+switch LUMO start=0 firstProgressMs=1008 end=2000 headMs=2000 recovered=false
+back Snow start=0 firstProgressMs=808 end=2000 headMs=2000 recovered=false
+back LUMO start=0 firstProgressMs=1145 end=2000 headMs=2000 recovered=false
+rewind Snow start=0 firstProgressMs=805 end=2000 headMs=2000 recovered=false
+rewind LUMO start=0 firstProgressMs=616 end=2000 headMs=2000 recovered=false
+end Snow start=0 firstProgressMs=836 end=2000 headMs=2000 recovered=false
+end LUMO start=0 firstProgressMs=722 end=2000 headMs=2000 recovered=false
+saved clip and manual cue restored
+LM-001 PASS
+Automated checks passed. Manual device acceptance still required.
+
+--- Private build isolation ---
+v2/v3 preview signer matches LM-002 cd384a1d8e993195a6649ad273ec1e89ec768696c917447621017212675c5db7
+Editor and preview have identical dex and assets: 14 entries. No QA classes.
+LUMO-Studio-2.0.apk no requested permissions, SHA-256 aabe9a6abf75fe8459e956355bf847197026d362bd6d08d8bec3e14ed215a01b
+LUMO-2.1-preview.apk no requested permissions, SHA-256 332a4ce880e851f866a17957eaddc36dbf4beff9f2b9efb4a70d157b06f46ce8
+ma.lumo.studio.replay ReplayTest v2/v3 verified, no additional permissions, no shared intents
+ma.lumo.studio.quality StudioTest v2/v3 verified, no additional permissions, no shared intents
+LUMO-2.1-device-check.zip SHA-256 27e6b91bee6ce76979edbc0cf7a58c38402d60117f65f722991616a7b2951676
+Preview package ma.lumo.studio.preview | target API 35 | Android versionName 2.0 retained.
+The private editor, preview and test APKs and all exported audio and animation files are excluded from Git.

@@ -1,0 +1,1 @@
+Snow | zoom 145 | 0.74 mouth A 0.05 | 0.79 mouth O 0.03 | 0.82 mouth A 0.05 | 1.78 mouth A 0.10 | seek 0 | pause
